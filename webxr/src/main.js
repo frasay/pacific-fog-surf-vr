@@ -16,7 +16,7 @@ const settings = new GameSettings();
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xd9cab4);
 
-const camera = new THREE.PerspectiveCamera(76, window.innerWidth / window.innerHeight, 0.05, 550);
+const camera = new THREE.PerspectiveCamera(76, window.innerWidth / window.innerHeight, 0.05, 620);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
@@ -266,7 +266,7 @@ renderer.setAnimationLoop((nowMs) => {
 
     inkSharedUniforms.u_time.value = waveField.simTime;
     inkSharedUniforms.u_base_height.value = waveField.baseWaveHeight * waveField.heightScale;
-    coastalEnv.update(waveField.simTime);
+    coastalEnv.update(waveField.simTime, supBoard.position);
     oceanMesh.update(frameDt, supBoard.position);
     boardHud.update(frameDt);
     coastalAudio.update(frameDt, supBoard.velocity.length(), supBoard.isRidingWave);

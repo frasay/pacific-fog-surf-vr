@@ -47,7 +47,9 @@ export class CoastalEnvironment {
     this.waveField = waveField;
     this.settings = settings;
     this.group = new THREE.Group();
+    this._horizonGroup = new THREE.Group();
     this.worldRoot = new THREE.Group();
+    this.group.add(this._horizonGroup);
     this.group.add(this.worldRoot);
 
     this.rockColliders = [];
@@ -64,7 +66,7 @@ export class CoastalEnvironment {
   }
 
   _buildSkyAndLights() {
-    const skyGeo = new THREE.SphereGeometry(460, 32, 20);
+    const skyGeo = new THREE.SphereGeometry(480, 32, 20);
     const skyMat = new THREE.ShaderMaterial({
       side: THREE.BackSide,
       depthWrite: false,
@@ -129,7 +131,8 @@ export class CoastalEnvironment {
         }
       `,
     });
-    this.group.add(new THREE.Mesh(skyGeo, skyMat));
+    this._skyMesh = new THREE.Mesh(skyGeo, skyMat);
+    this._horizonGroup.add(this._skyMesh);
 
     this.group.add(new THREE.HemisphereLight(0xf6e8d4, 0x1e353d, 1.12));
     const sun = new THREE.DirectionalLight(0xffe1b8, 1.38);
@@ -140,6 +143,12 @@ export class CoastalEnvironment {
   rebuildGeometry() {
     while (this.worldRoot.children.length > 0) {
       this.worldRoot.remove(this.worldRoot.children[0]);
+    }
+    // Clear previous horizon matte layers (keep sky dome!)
+    for (let i = this._horizonGroup.children.length - 1; i >= 0; i--) {
+      if (this._horizonGroup.children[i] !== this._skyMesh) {
+        this._horizonGroup.remove(this._horizonGroup.children[i]);
+      }
     }
     this.rockColliders = [];
     this.lineupBuoy = null;
@@ -170,10 +179,11 @@ export class CoastalEnvironment {
       this._sfMatteTex.anisotropy = 4;
     }
 
-    // --- LAYER 1 (Far, r = 395m): Crisp 1970s 35mm Kodak film San Francisco panorama ---
-    const thetaLength = Math.PI * 1.02;
+    // --- LAYER 1 (Infinity-locked, r = 425m): Distant 1970s 35mm SF panorama pushed miles back in fog ---
+    // Smaller vertical scale (108m) & infinity-lock keep Golden Gate & SF skyline genuinely miles away in stereo VR!
+    const thetaLength = Math.PI * 0.84;
     const thetaStart = -thetaLength * 0.5;
-    const farGeo = new THREE.CylinderGeometry(395, 395, 178, 64, 1, true, thetaStart, thetaLength);
+    const farGeo = new THREE.CylinderGeometry(425, 425, 108, 64, 1, true, thetaStart, thetaLength);
     const farMat = new THREE.ShaderMaterial({
       side: THREE.BackSide,
       transparent: true,
@@ -200,25 +210,28 @@ export class CoastalEnvironment {
         void main() {
           vec2 uv = vec2(1.0 - v_uv.x, v_uv.y);
           vec3 tex = texture2D(u_map, uv).rgb;
-          vec3 col = mix(tex, u_haze_color, 0.08);
 
-          // Subtle diffused morning warmth behind SF hills (part of the foggy sky, no harsh sun disc)
+          // Authentic aerial-perspective coastal haze: lifts dark contrast so the bridge sits miles away in fog!
+          float low_mist = (1.0 - smoothstep(0.18, 0.52, uv.y)) * 0.24;
+          vec3 col = mix(tex, u_haze_color, clamp(0.32 + low_mist, 0.0, 0.65));
+
+          // Subtle diffused morning warmth behind SF hills
           vec2 sun_pos = vec2(0.55, 0.44);
           vec2 d_sun = (uv - sun_pos) * vec2(1.65, 1.0);
-          float soft_glow = exp(-length(d_sun) * 2.6) * 0.18;
+          float soft_glow = exp(-length(d_sun) * 2.6) * 0.16;
           col = mix(col, vec3(0.99, 0.89, 0.74), soft_glow);
 
           // Tiny realistic pulsing red aviation beacons atop Golden Gate towers & Sutro Tower
           float pulse1 = 0.45 + 0.55 * sin(u_time * 2.2);
           float pulse2 = 0.45 + 0.55 * sin(u_time * 2.2 + 1.8);
-          float b_gg_n = exp(-length((uv - vec2(0.168, 0.432)) * vec2(1.78, 1.0)) * 340.0) * pulse1;
-          float b_gg_s = exp(-length((uv - vec2(0.375, 0.418)) * vec2(1.78, 1.0)) * 340.0) * pulse1;
-          float b_sutro = exp(-length((uv - vec2(0.540, 0.470)) * vec2(1.78, 1.0)) * 320.0) * pulse2;
-          col += vec3(1.0, 0.28, 0.16) * clamp(b_gg_n + b_gg_s + b_sutro, 0.0, 1.0) * 0.75;
+          float b_gg_n = exp(-length((uv - vec2(0.168, 0.432)) * vec2(1.78, 1.0)) * 380.0) * pulse1;
+          float b_gg_s = exp(-length((uv - vec2(0.375, 0.418)) * vec2(1.78, 1.0)) * 380.0) * pulse1;
+          float b_sutro = exp(-length((uv - vec2(0.540, 0.470)) * vec2(1.78, 1.0)) * 360.0) * pulse2;
+          col += vec3(1.0, 0.30, 0.18) * clamp(b_gg_n + b_gg_s + b_sutro, 0.0, 1.0) * 0.55;
 
-          float edge_x = smoothstep(0.0, 0.12, v_uv.x) * (1.0 - smoothstep(0.88, 1.0, v_uv.x));
-          float edge_bot = smoothstep(0.08, 0.25, v_uv.y);
-          float edge_top = 1.0 - smoothstep(0.70, 0.96, v_uv.y);
+          float edge_x = smoothstep(0.0, 0.14, v_uv.x) * (1.0 - smoothstep(0.86, 1.0, v_uv.x));
+          float edge_bot = smoothstep(0.10, 0.28, v_uv.y);
+          float edge_top = 1.0 - smoothstep(0.68, 0.96, v_uv.y);
           float alpha = edge_x * edge_bot * edge_top;
 
           if (alpha < 0.005) discard;
@@ -227,13 +240,13 @@ export class CoastalEnvironment {
       `,
     });
     const farMesh = new THREE.Mesh(farGeo, farMat);
-    farMesh.position.set(0, 42, 0);
+    farMesh.position.set(0, 24, 0);
     farMesh.frustumCulled = false;
     farMesh.renderOrder = -3;
-    this.worldRoot.add(farMesh);
+    this._horizonGroup.add(farMesh);
 
-    // --- LAYER 2 (Mid-Far Parallax Fog, r = 315m): High misty marine-layer veil drifting past the bridge ---
-    const midGeo = new THREE.CylinderGeometry(315, 315, 96, 56, 1, true, -Math.PI * 0.58, Math.PI * 1.16);
+    // --- LAYER 2 (Mid-Far Parallax Fog, r = 345m): High misty marine-layer veil drifting past the bridge ---
+    const midGeo = new THREE.CylinderGeometry(345, 345, 86, 56, 1, true, -Math.PI * 0.56, Math.PI * 1.12);
     const midMat = new THREE.ShaderMaterial({
       side: THREE.BackSide,
       transparent: true,
@@ -277,17 +290,17 @@ export class CoastalEnvironment {
           float bank = smoothstep(0.42, 0.80, n1 * 0.65 + n2 * 0.35);
           float band_y = smoothstep(0.04, 0.24, v_uv.y) * (1.0 - smoothstep(0.36, 0.72, v_uv.y));
           float band_x = smoothstep(0.0, 0.14, v_uv.x) * (1.0 - smoothstep(0.86, 1.0, v_uv.x));
-          float alpha = bank * band_y * band_x * 0.24;
+          float alpha = bank * band_y * band_x * 0.28;
           if (alpha < 0.005) discard;
           gl_FragColor = vec4(u_fog_color, alpha);
         }
       `,
     });
     const midMesh = new THREE.Mesh(midGeo, midMat);
-    midMesh.position.set(0, 20, 0);
+    midMesh.position.set(0, 18, 0);
     midMesh.frustumCulled = false;
     midMesh.renderOrder = -2;
-    this.worldRoot.add(midMesh);
+    this._horizonGroup.add(midMesh);
 
     // --- LAYER 3 (Atmospheric Fog Ribbons, r = 242m): Slow-drifting 3D marine-layer fog banks ---
     const fogGeo = new THREE.CylinderGeometry(242, 242, 68, 56, 1, true, -Math.PI * 0.62, Math.PI * 1.24);
@@ -343,10 +356,10 @@ export class CoastalEnvironment {
       `,
     });
     const fogMesh = new THREE.Mesh(fogGeo, fogMat);
-    fogMesh.position.set(0, 16, 0);
+    fogMesh.position.set(0, 15, 0);
     fogMesh.frustumCulled = false;
     fogMesh.renderOrder = -1;
-    this.worldRoot.add(fogMesh);
+    this._horizonGroup.add(fogMesh);
   }
 
   _buildOffshoreBuoy(bdir) {
@@ -465,7 +478,11 @@ export class CoastalEnvironment {
     }
   }
 
-  update(timeSec = 0) {
+  update(timeSec = 0, followPos = null) {
+    if (followPos && this._horizonGroup) {
+      this._horizonGroup.position.set(followPos.x, 0.0, followPos.z);
+    }
+
     if (this.lineupBuoy && this.waveField) {
       const sample = this.waveField.sampleFull(this.lineupBuoy.position.x, this.lineupBuoy.position.z);
       this.lineupBuoy.position.y = sample.height;
