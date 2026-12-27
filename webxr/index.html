@@ -6,456 +6,304 @@
   <title>Pacific Fog — SURF VR | 1970s San Francisco WebXR Surf</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Orbitron:wght@700;900&family=Shrikhand&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,SOFT,WONK,wght@1,9..144,100,1,900&family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@600;800&family=Playfair+Display:ital,wght@1,900&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --pf-navy: #062138;
-      --pf-blue: #0e5a8a;
-      --pf-sky: #4db8e8;
-      --pf-green: #1fa389;
-      --pf-yellow: #ffd036;
-      --pf-orange: #ff6b1a;
-      --pf-orange-deep: #d94312;
-      --pf-white: #fdfbf6;
+      --cream: #f4e7ce;
+      --stock: #faf1de;
+      --ink: #1f1510;
+      --umber: #5a4638;
+      --kelp: #3b6e4c;
+      --break-primary: #c85a28;
+      --break-secondary: #2c5a63;
+      --break-kelp: #3b6e4c;
+      --break-sun: #e6ad3a;
+      --break-sky: #e5d5b5;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: var(--pf-navy);
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-      color: var(--pf-white);
+      background: #1b2a2e;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--ink);
       -webkit-font-smoothing: antialiased;
     }
     canvas { display: block; }
+    .mono {
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-variant-numeric: tabular-nums;
+    }
 
-    /* Full-bleed atmospheric start screen over live WebGL ocean */
+    /* Warm translucent sunlit veil over the live 3D WebGL ocean */
     #overlay {
       position: fixed;
       inset: 0;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 20px;
+      padding: 16px;
       z-index: 20;
       background:
-        radial-gradient(ellipse 80% 55% at 50% 24%, rgba(255, 198, 72, 0.22), transparent 62%),
-        radial-gradient(ellipse 95% 75% at 50% 100%, rgba(14, 90, 138, 0.52), rgba(4, 20, 36, 0.80));
-      backdrop-filter: blur(8px) saturate(1.12);
-      -webkit-backdrop-filter: blur(8px) saturate(1.12);
+        radial-gradient(ellipse 85% 60% at 50% 18%, rgba(232, 163, 23, 0.22), transparent 65%),
+        rgba(31, 21, 16, 0.48);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      overflow-y: auto;
     }
     #overlay.hidden { display: none; }
 
-    /* Vintage underground-comix Ben-Day halftone backdrop over live WebGL ocean */
-    #overlay::before {
-      content: '';
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      background-image:
-        radial-gradient(rgba(247, 238, 215, 0.09) 1.3px, transparent 1.6px),
-        radial-gradient(circle at 50% 45%, transparent 40%, rgba(2, 12, 22, 0.72) 100%);
-      background-size: 11px 11px, 100% 100%;
-    }
-
-    .hero-shell {
-      position: relative;
-      max-width: 690px;
+    /* 1970s Sun-Funk Surf-Film Vinyl Sleeve Jacket */
+    .vinyl-jacket {
       width: 100%;
-      text-align: center;
-      padding: 34px 32px 26px;
-      border-radius: 18px;
-      background: linear-gradient(
-        180deg,
-        rgba(10, 40, 66, 0.84) 0%,
-        rgba(7, 30, 52, 0.89) 55%,
-        rgba(5, 22, 38, 0.94) 100%
-      );
-      border: 3.5px solid #141210;
-      box-shadow:
-        10px 11px 0 #141210,
-        0 28px 70px rgba(0, 0, 0, 0.62),
-        inset 0 2px 0 rgba(247, 238, 215, 0.25);
+      max-width: 648px;
+      background: var(--cream);
+      border: 2.5px solid var(--ink);
+      border-radius: 16px;
+      box-shadow: 8px 8px 0 var(--ink);
       overflow: hidden;
+      text-align: center;
     }
 
-    /* Multi-color 70s screenprint comic cover header band */
-    .crown-band {
-      position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
-      height: 8px;
-      border-bottom: 2.5px solid #141210;
-      background: linear-gradient(
-        90deg,
-        var(--pf-blue) 0% 20%,
-        var(--pf-sky) 20% 38%,
-        var(--pf-green) 38% 56%,
-        var(--pf-yellow) 56% 74%,
-        var(--pf-orange) 74% 90%,
-        #f7eed7 90% 100%
-      );
-      z-index: 6;
-    }
-
-    .eyebrow {
+    /* Bold 70s Anime Cel-Art Sun & 3-Layer Wave Ribbons Banner */
+    .cel-banner {
       position: relative;
-      z-index: 5;
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      font-size: 11px;
-      font-weight: 800;
-      letter-spacing: 0.26em;
-      text-transform: uppercase;
-      color: #f7eed7;
-      padding: 4px 12px;
-      border: 2px solid #141210;
+      height: 146px;
+      border-bottom: 2.5px solid var(--ink);
+      overflow: hidden;
+      background: var(--break-sky);
+    }
+    .cel-banner svg { width: 100%; height: 100%; display: block; }
+    .sleeve-edition {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      background: var(--stock);
+      color: var(--ink);
+      border: 2px solid var(--ink);
       border-radius: 999px;
-      background: #0e5a8a;
-      box-shadow: 3px 3px 0 #141210;
-      margin-bottom: 8px;
+      padding: 3px 10px;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      box-shadow: 2px 2px 0 var(--ink);
     }
-    .eyebrow .dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: var(--pf-yellow);
-      border: 1.5px solid #141210;
-    }
-
-    /* Monumental hand-inked underground-comix Pacific Fog wordmark emerging from Crumb clouds */
-    .wordmark-wrap {
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      margin: 2px 0 12px;
-      padding: 18px 10px 6px;
-      isolation: isolate;
-    }
-
-    /* Crisp hand-inked cross-hatched smoke/cloud layers — zero airbrush blur */
-    .cloud-stage {
+    .sleeve-board {
       position: absolute;
-      inset: -16px -44px -8px;
-      pointer-events: none;
-      overflow: visible;
-    }
-    .cloud-stage.back { z-index: 1; }
-    .cloud-stage.front { z-index: 3; }
-
-    .cloud-bank {
-      position: absolute;
-      width: 100%;
-      height: 100%;
-      left: 0;
-      top: 0;
-      will-change: transform;
-    }
-    .cloud-bank svg {
-      display: block;
-      width: 100%;
-      height: 100%;
-      overflow: visible;
+      top: 10px;
+      right: 12px;
+      background: var(--ink);
+      color: var(--break-sun);
+      border: 2px solid var(--ink);
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
     }
 
-    .cloud-back-a {
-      animation: crumbDriftBack 11s ease-in-out infinite alternate;
-    }
-    .cloud-front-left {
-      animation: crumbDriftLeft 8.5s ease-in-out infinite alternate;
-    }
-    .cloud-front-right {
-      animation: crumbDriftRight 9.5s ease-in-out infinite alternate;
-    }
-    .cloud-curl-top {
-      animation: crumbCurlRise 7.5s ease-in-out infinite alternate;
+    .jacket-body {
+      padding: 16px 24px 18px;
     }
 
-    @keyframes crumbDriftBack {
-      0%   { transform: translate3d(-6px, 2px, 0) rotate(-0.4deg); }
-      100% { transform: translate3d(7px, -2px, 0) rotate(0.4deg); }
-    }
-    @keyframes crumbDriftLeft {
-      0%   { transform: translate3d(-8px, 3px, 0) rotate(-0.8deg); }
-      100% { transform: translate3d(6px, -2px, 0) rotate(0.6deg); }
-    }
-    @keyframes crumbDriftRight {
-      0%   { transform: translate3d(8px, 2px, 0) rotate(0.7deg); }
-      100% { transform: translate3d(-7px, -3px, 0) rotate(-0.6deg); }
-    }
-    @keyframes crumbCurlRise {
-      0%   { transform: translate3d(-4px, 4px, 0) scale(0.98); }
-      100% { transform: translate3d(6px, -6px, 0) scale(1.03); }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      .cloud-bank { animation: none; }
-    }
-
-    h1.title-70s {
-      position: relative;
-      z-index: 2;
-      font-family: 'Shrikhand', Georgia, 'Times New Roman', serif;
-      font-size: clamp(54px, 11vw, 92px);
-      font-weight: 400;
+    /* Groovy 1970s Swash Serif Title (Flat Pigment + Espresso Outline + Hard Print Shadow) */
+    h1.groovy-title {
+      font-family: "Fraunces", "Playfair Display", Georgia, serif;
+      font-style: italic;
+      font-weight: 900;
+      font-variation-settings: "SOFT" 100, "WONK" 1;
+      font-size: clamp(38px, 7.6vw, 66px);
       line-height: 0.96;
-      letter-spacing: 0.015em;
-      padding: 6px 14px 10px;
-      transform: rotate(-1.6deg);
-      background: linear-gradient(
-        180deg,
-        #fffef8 0%,
-        #ffe066 26%,
-        #ff991f 58%,
-        #ff5514 88%,
-        #d93b0e 100%
-      );
-      -webkit-background-clip: text;
-      background-clip: text;
-      -webkit-text-fill-color: transparent;
-      /* Thick dip-pen comic ink outline + off-register 4-color screenprint shadow */
-      -webkit-text-stroke: 2.6px #141210;
+      letter-spacing: -0.015em;
+      max-width: 100%;
+      color: var(--break-sun);
+      -webkit-text-stroke: 2.2px var(--ink);
       paint-order: stroke fill;
-      filter:
-        drop-shadow(2px 2px 0 #141210)
-        drop-shadow(3px 3px 0 #1fa389)
-        drop-shadow(5px 5px 0 #0e5a8a)
-        drop-shadow(8px 9px 0 #141210);
+      text-shadow: 3px 3px 0 var(--break-primary), 6px 6px 0 var(--ink);
+      margin-bottom: 9px;
       user-select: none;
     }
 
-    /* Sleek bespoke horizon-wave SVG divider beneath the wordmark */
-    .wave-divider {
-      position: relative;
-      z-index: 5;
-      width: min(360px, 84%);
-      height: 18px;
-      margin: -2px 0 14px;
-      opacity: 0.95;
-    }
-
-    /* Iconic cutting-edge 1980s VR company sub-logo stamped on comic badge */
-    .logo-80s {
-      position: relative;
-      z-index: 5;
+    /* Retro SURF VR Vinyl Label Stamp */
+    .surf-vr-stamp {
       display: inline-flex;
       align-items: center;
-      gap: 14px;
-      padding: 7px 22px;
+      gap: 12px;
+      background: var(--ink);
+      color: var(--cream);
+      border: 2px solid var(--ink);
       border-radius: 999px;
-      background: linear-gradient(180deg, #0b3454 0%, #051c30 100%);
-      border: 2.5px solid #141210;
-      box-shadow:
-        4px 4px 0 #141210,
-        inset 0 1px 0 rgba(247, 238, 215, 0.30);
-      margin-bottom: 18px;
+      padding: 4px 17px;
+      margin-bottom: 10px;
     }
-    .logo-80s .bars {
-      display: flex;
-      flex-direction: column;
-      gap: 2.5px;
-      width: 26px;
-    }
-    .logo-80s .bars i {
+    .stripes { display: flex; gap: 3px; }
+    .stripes i {
       display: block;
-      height: 2.5px;
+      width: 6px;
+      height: 10px;
       border-radius: 2px;
+      transform: skewX(-16deg);
     }
-    .logo-80s .bars i:nth-child(1) { background: linear-gradient(90deg, transparent, var(--pf-sky)); }
-    .logo-80s .bars i:nth-child(2) { background: linear-gradient(90deg, transparent, var(--pf-green)); width: 82%; align-self: flex-end; }
-    .logo-80s .bars i:nth-child(3) { background: linear-gradient(90deg, transparent, var(--pf-yellow)); width: 64%; align-self: flex-end; }
-    .logo-80s .bars.right i:nth-child(1) { background: linear-gradient(90deg, var(--pf-sky), transparent); }
-    .logo-80s .bars.right i:nth-child(2) { background: linear-gradient(90deg, var(--pf-green), transparent); align-self: flex-start; }
-    .logo-80s .bars.right i:nth-child(3) { background: linear-gradient(90deg, var(--pf-orange), transparent); align-self: flex-start; }
-
-    .logo-80s span {
-      font-family: 'Orbitron', sans-serif;
-      font-size: 13.5px;
-      font-weight: 900;
-      letter-spacing: 0.48em;
-      padding-left: 0.48em;
-      text-transform: uppercase;
-      background: linear-gradient(180deg, #f7eed7 0%, #c8f0ff 52%, #4db8e8 100%);
-      -webkit-background-clip: text;
-      background-clip: text;
-      -webkit-text-fill-color: transparent;
+    .surf-vr-stamp span {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.36em;
+      padding-left: 0.36em;
     }
 
     p.tagline {
-      max-width: 480px;
-      margin: 0 auto 14px;
-      font-size: 14px;
-      line-height: 1.55;
-      font-weight: 500;
-      color: rgba(247, 238, 215, 0.88);
+      max-width: 500px;
+      margin: 0 auto 10px;
+      font-size: 13.4px;
+      line-height: 1.48;
+      color: #3a2d24;
     }
 
     .vr-status {
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 700;
-      letter-spacing: 0.04em;
-      color: #6ce5c8;
-      margin-bottom: 16px;
-      min-height: 18px;
+      letter-spacing: 0.03em;
+      color: var(--break-primary);
+      margin-bottom: 11px;
+      min-height: 17px;
     }
 
     .actions {
       display: grid;
       grid-template-columns: 1fr;
-      gap: 11px;
-      max-width: 430px;
-      margin: 0 auto 16px;
+      gap: 9px;
+      max-width: 410px;
+      margin: 0 auto 12px;
+    }
+    button.primary, button.secondary {
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-weight: 800;
+      font-size: 13px;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+      padding: 13px 18px;
+      border: 2.5px solid var(--ink);
+      border-radius: 10px;
+      box-shadow: 4px 4px 0 var(--ink);
+      cursor: pointer;
+      transition: transform 0.13s var(--ease), box-shadow 0.13s var(--ease);
     }
     button.primary {
-      position: relative;
-      background: linear-gradient(135deg, var(--pf-yellow) 0%, var(--pf-orange) 58%, var(--pf-orange-deep) 100%);
-      color: #141210;
-      font-family: 'Orbitron', sans-serif;
-      font-weight: 900;
-      font-size: 14.5px;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      border: 2.5px solid #141210;
-      border-radius: 10px;
-      padding: 15px 22px;
-      cursor: pointer;
-      box-shadow: 5px 5px 0 #141210;
-      transition: transform 0.10s ease, box-shadow 0.10s ease, filter 0.10s ease;
-    }
-    button.primary:hover:not(:disabled) {
-      transform: translate(-1.5px, -1.5px);
-      filter: brightness(1.06);
-      box-shadow: 6.5px 6.5px 0 #141210;
-    }
-    button.primary:active:not(:disabled) {
-      transform: translate(3px, 3px);
-      box-shadow: 2px 2px 0 #141210;
-    }
-    button.primary:disabled {
-      opacity: 0.45;
-      filter: saturate(0.45);
-      cursor: not-allowed;
-      box-shadow: 3px 3px 0 #141210;
+      background: var(--break-primary);
+      color: var(--stock);
     }
     button.secondary {
-      background: rgba(14, 90, 138, 0.36);
-      color: #f7eed7;
-      font-family: 'Inter', sans-serif;
-      font-weight: 700;
-      font-size: 13.5px;
-      letter-spacing: 0.04em;
-      border: 2.5px solid #141210;
-      border-radius: 10px;
-      padding: 12px 18px;
-      cursor: pointer;
-      box-shadow: 4px 4px 0 #141210;
-      transition: transform 0.10s ease, box-shadow 0.10s ease, background 0.12s ease;
+      background: var(--stock);
+      color: var(--ink);
     }
-    button.secondary:hover {
-      background: rgba(31, 163, 137, 0.38);
-      transform: translate(-1px, -1px);
-      box-shadow: 5px 5px 0 #141210;
+    button.primary:hover:not(:disabled), button.secondary:hover {
+      transform: translate(-2px, -2px);
+      box-shadow: 6px 6px 0 var(--ink);
     }
-    button.secondary:active {
+    button.primary:active:not(:disabled), button.secondary:active {
       transform: translate(2px, 2px);
-      box-shadow: 2px 2px 0 #141210;
+      box-shadow: 1px 1px 0 var(--ink);
+    }
+    button.primary:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+      box-shadow: 2px 2px 0 var(--ink);
     }
 
-    /* Clean minimal audio pill toggles */
     .audio-pills {
       display: inline-flex;
       align-items: center;
       gap: 10px;
-      margin-bottom: 20px;
+      margin-bottom: 13px;
     }
     .pill-btn {
       display: inline-flex;
       align-items: center;
       gap: 7px;
-      background: rgba(14, 90, 138, 0.42);
-      color: #f7eed7;
-      font-family: 'Inter', sans-serif;
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 0.04em;
-      border: 2px solid #141210;
+      background: var(--stock);
+      color: var(--ink);
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      border: 2px solid var(--ink);
       border-radius: 999px;
-      padding: 6px 14px;
+      padding: 5px 13px;
+      box-shadow: 2px 2px 0 var(--ink);
       cursor: pointer;
-      box-shadow: 3px 3px 0 #141210;
-      transition: transform 0.10s ease, box-shadow 0.10s ease, background 0.12s ease;
+      transition: transform 0.12s var(--ease);
     }
     .pill-btn::before {
-      content: '';
-      width: 7px;
-      height: 7px;
+      content: "";
+      width: 8px;
+      height: 8px;
       border-radius: 50%;
-      background: #42e3b8;
-      box-shadow: 0 0 8px rgba(66, 227, 184, 0.8);
+      background: var(--kelp);
+      border: 1.5px solid var(--ink);
     }
-    .pill-btn.is-off {
-      color: rgba(253, 251, 246, 0.55);
-      border-color: rgba(255, 255, 255, 0.16);
-      background: rgba(255, 255, 255, 0.04);
-    }
-    .pill-btn.is-off::before {
-      background: rgba(255, 255, 255, 0.28);
-      box-shadow: none;
-    }
-    .pill-btn:hover {
-      border-color: rgba(255, 208, 54, 0.65);
-    }
+    .pill-btn.is-off { opacity: 0.52; }
+    .pill-btn.is-off::before { background: transparent; }
+    .pill-btn:hover { transform: translate(-1px, -1px); }
 
-    /* Editorial 3-column controls strip */
     .controls-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 12px;
-      padding-top: 16px;
-      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      padding-top: 12px;
+      border-top: 2px dashed rgba(31, 21, 16, 0.28);
       text-align: left;
     }
     .ctrl-col h3 {
+      font-family: "JetBrains Mono", ui-monospace, monospace;
       font-size: 10px;
-      font-weight: 700;
-      letter-spacing: 0.18em;
+      font-weight: 800;
+      letter-spacing: 0.14em;
       text-transform: uppercase;
-      color: var(--pf-yellow);
-      margin-bottom: 4px;
+      color: var(--break-primary);
+      margin-bottom: 3px;
     }
     .ctrl-col p {
-      font-size: 11.5px;
-      line-height: 1.45;
-      color: rgba(253, 251, 246, 0.72);
+      font-size: 11.2px;
+      line-height: 1.42;
+      color: var(--umber);
     }
     .key-strip {
-      margin-top: 12px;
-      font-size: 11px;
-      color: rgba(253, 251, 246, 0.55);
-      letter-spacing: 0.02em;
+      margin-top: 9px;
+      font-size: 10.5px;
+      color: var(--umber);
     }
     .key-strip code {
       display: inline-block;
       padding: 1px 5px;
       margin: 0 2px;
       border-radius: 4px;
-      background: rgba(255, 255, 255, 0.10);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      color: var(--pf-white);
-      font-family: ui-monospace, Menlo, monospace;
-      font-size: 10.5px;
+      background: var(--stock);
+      border: 1.5px solid var(--ink);
+      color: var(--ink);
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 10px;
+      font-weight: 700;
     }
+
+    @keyframes celFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+    .cel-float { animation: celFloat 6.5s ease-in-out infinite; }
+    @media (prefers-reduced-motion: reduce) { .cel-float { animation: none; } }
 
     @media (max-width: 560px) {
-      .hero-shell { padding: 28px 20px 22px; }
-      .controls-grid { grid-template-columns: 1fr; text-align: center; gap: 10px; }
+      .cel-banner { height: 116px; }
+      .jacket-body { padding: 14px 16px 16px; }
+      .controls-grid { grid-template-columns: 1fr; text-align: center; gap: 8px; }
     }
 
-    /* In-game sleek floating glass bar (Desktop / Tablet) */
+    /* Matching 70s Sun-Funk Floating Desktop Controls */
     #floating-bar {
       position: fixed;
       top: 14px;
@@ -468,23 +316,25 @@
     }
     #floating-bar.visible { display: flex; }
     .mini-btn {
-      background: rgba(6, 33, 56, 0.78);
-      color: var(--pf-white);
-      font-family: 'Inter', sans-serif;
-      border: 1px solid rgba(255, 255, 255, 0.24);
+      background: var(--cream);
+      color: var(--ink);
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      border: 2px solid var(--ink);
       border-radius: 999px;
-      padding: 7px 13px;
-      font-size: 12px;
-      font-weight: 600;
+      padding: 6px 12px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      box-shadow: 3px 3px 0 var(--ink);
       cursor: pointer;
-      backdrop-filter: blur(8px);
-      transition: background 0.12s ease, border-color 0.12s ease;
+      transition: transform 0.12s var(--ease), background 0.12s ease;
     }
     .mini-btn:hover {
-      background: rgba(14, 90, 138, 0.85);
-      border-color: var(--pf-yellow);
+      background: var(--break-sun);
+      transform: translate(-1px, -1px);
     }
 
+    /* Matching 70s Sun-Funk Touch Carve Pad */
     #touch-controls {
       position: fixed;
       left: 50%;
@@ -502,212 +352,105 @@
     #carve-pad {
       position: relative;
       width: min(320px, 84vw);
-      height: 58px;
-      background: rgba(6, 33, 56, 0.80);
-      border: 1.5px solid rgba(77, 184, 232, 0.55);
+      height: 56px;
+      background: var(--cream);
+      border: 2.5px solid var(--ink);
       border-radius: 30px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.40);
-      backdrop-filter: blur(8px);
+      box-shadow: 5px 5px 0 var(--ink);
       display: flex;
       align-items: center;
       justify-content: space-between;
       padding: 0 18px;
-      font-size: 11.5px;
-      font-weight: 700;
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 11px;
+      font-weight: 800;
       letter-spacing: 0.08em;
-      color: var(--pf-white);
+      color: var(--ink);
     }
     #carve-knob {
       position: absolute;
       left: 50%;
       top: 50%;
-      width: 44px;
-      height: 44px;
+      width: 42px;
+      height: 42px;
       transform: translate(-50%, -50%);
       border-radius: 50%;
-      background: linear-gradient(135deg, var(--pf-yellow), var(--pf-orange));
-      border: 2.5px solid var(--pf-white);
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.38);
+      background: var(--break-primary);
+      border: 2.5px solid var(--ink);
+      box-shadow: 2px 2px 0 var(--ink);
       pointer-events: none;
     }
   </style>
 </head>
 <body>
   <div id="overlay">
-    <div class="hero-shell">
-      <div class="crown-band"></div>
-
-      <div class="eyebrow">
-        <span>San Francisco</span>
-        <span class="dot"></span>
-        <span>Outer Reef · 1974</span>
-      </div>
-
-      <div class="wordmark-wrap">
-        <!-- Back bank: chunky hand-inked R. Crumb / Weirdo billowing smoke clouds with dip-pen cross-hatching -->
-        <div class="cloud-stage back" aria-hidden="true">
-          <div class="cloud-bank cloud-back-a">
-            <svg viewBox="0 0 720 220" preserveAspectRatio="xMidYMid meet">
-              <defs>
-                <!-- Classic diagonal dip-pen cross-hatching pattern for underground comix cloud shading -->
-                <pattern id="crumbHatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(28)">
-                  <line x1="0" y1="0" x2="0" y2="8" stroke="#141210" stroke-width="1.35" stroke-opacity="0.62" />
-                </pattern>
-                <pattern id="crumbCrossHatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-32)">
-                  <line x1="0" y1="0" x2="0" y2="7" stroke="#141210" stroke-width="1.15" stroke-opacity="0.52" />
-                  <line x1="0" y1="0" x2="7" y2="0" stroke="#141210" stroke-width="0.9" stroke-opacity="0.32" />
-                </pattern>
-              </defs>
-
-              <!-- Offset comic ink drop-shadow silhouette -->
-              <path d="M58 166 C34 156, 30 124, 54 110 C48 82, 74 56, 108 62 C122 36, 166 28, 198 50 C222 22, 274 18, 304 44 C338 14, 396 16, 424 46 C458 22, 512 28, 534 58 C568 48, 608 64, 616 96 C648 96, 678 118, 672 146 C688 166, 668 188, 636 186 C616 202, 574 202, 546 188 C516 204, 466 202, 434 188 C398 206, 336 206, 298 190 C262 206, 208 204, 178 188 C142 202, 92 198, 72 178 C62 174, 58 170, 58 166 Z"
-                fill="#141210" transform="translate(5, 6)" />
-
-              <!-- Main lumpy newsprint-cream billowing cloud bank -->
-              <path d="M58 166 C34 156, 30 124, 54 110 C48 82, 74 56, 108 62 C122 36, 166 28, 198 50 C222 22, 274 18, 304 44 C338 14, 396 16, 424 46 C458 22, 512 28, 534 58 C568 48, 608 64, 616 96 C648 96, 678 118, 672 146 C688 166, 668 188, 636 186 C616 202, 574 202, 546 188 C516 204, 466 202, 434 188 C398 206, 336 206, 298 190 C262 206, 208 204, 178 188 C142 202, 92 198, 72 178 C62 174, 58 170, 58 166 Z"
-                fill="#f6eed8" stroke="#141210" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round" />
-
-              <!-- Soft newsprint-sage/blue comic underside shading wash -->
-              <path d="M58 162 C68 176, 98 184, 128 178 C158 188, 198 188, 224 176 C258 190, 302 192, 338 180 C376 194, 422 194, 456 180 C492 192, 534 190, 566 176 C598 186, 636 184, 664 166 C672 160, 674 152, 670 144 C648 162, 614 166, 582 158 C544 172, 492 172, 454 158 C416 174, 356 174, 316 158 C276 174, 218 172, 180 158 C142 170, 96 168, 58 152 Z"
-                fill="#d6e7e3" opacity="0.72" />
-
-              <!-- Dip-pen cross-hatching band tucked along the chunky lower belly -->
-              <path d="M56 156 C78 174, 118 184, 158 176 C192 190, 240 190, 274 178 C312 194, 368 194, 408 180 C446 194, 496 192, 532 178 C568 190, 618 188, 656 170 C670 164, 674 154, 670 144 C652 158, 622 168, 590 162 C558 176, 514 176, 480 166 C444 178, 392 178, 356 166 C320 180, 266 180, 228 166 C190 178, 138 176, 102 164 C80 170, 64 164, 56 156 Z"
-                fill="url(#crumbHatch)" />
-
-              <!-- Hand-drawn interior puff curls & contour ticks -->
-              <g fill="none" stroke="#141210" stroke-width="2.4" stroke-linecap="round">
-                <path d="M98 76 C112 68, 130 72, 136 84" />
-                <path d="M188 60 C206 52, 228 58, 234 74" />
-                <path d="M312 52 C332 42, 358 46, 368 62" />
-                <path d="M432 54 C452 46, 474 52, 482 68" />
-                <path d="M542 70 C562 64, 582 72, 588 88" />
-                <!-- Quick Crumb-style ink ticks under upper lobes -->
-                <path d="M68 118 C78 112, 92 114, 98 122" stroke-width="2" />
-                <path d="M622 108 C634 102, 648 106, 654 116" stroke-width="2" />
-                <path d="M148 44 l-3 7 M156 42 l-2 8 M164 43 l-1 7" stroke-width="1.6" />
-                <path d="M262 32 l-2 8 M270 31 l-1 9 M278 33 l0 7" stroke-width="1.6" />
-                <path d="M376 28 l1 8 M385 29 l1 8 M394 31 l2 7" stroke-width="1.6" />
-                <path d="M490 38 l2 7 M498 41 l2 7 M506 45 l2 6" stroke-width="1.6" />
-              </g>
-            </svg>
-          </div>
-        </div>
-
-        <h1 class="title-70s">Pacific Fog</h1>
-
-        <!-- Front wisps: chunky hand-inked smoke puffs curling over the outer corners + curly smoke rings -->
-        <div class="cloud-stage front" aria-hidden="true">
-          <!-- Left foreground inked puff hugging lower-left of "Pacific" -->
-          <div class="cloud-bank cloud-front-left">
-            <svg viewBox="0 0 720 220" preserveAspectRatio="xMidYMid meet">
-              <path d="M24 168 C10 156, 12 134, 30 124 C30 104, 52 92, 72 100 C88 82, 120 82, 134 102 C158 98, 178 114, 176 134 C194 142, 198 164, 180 176 C168 188, 144 190, 126 180 C106 192, 74 190, 56 178 C42 184, 28 178, 24 168 Z"
-                fill="#141210" transform="translate(3, 4)" />
-              <path d="M24 168 C10 156, 12 134, 30 124 C30 104, 52 92, 72 100 C88 82, 120 82, 134 102 C158 98, 178 114, 176 134 C194 142, 198 164, 180 176 C168 188, 144 190, 126 180 C106 192, 74 190, 56 178 C42 184, 28 178, 24 168 Z"
-                fill="#faf3e2" stroke="#141210" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round" />
-              <!-- Cross-hatched belly crease -->
-              <path d="M28 164 C44 176, 68 178, 86 168 C108 180, 136 180, 156 168 C170 174, 182 168, 188 158 C174 152, 158 158, 142 152 C118 162, 88 160, 66 150 C48 158, 34 156, 28 164 Z"
-                fill="url(#crumbCrossHatch)" />
-              <g fill="none" stroke="#141210" stroke-width="2.1" stroke-linecap="round">
-                <path d="M44 134 C54 124, 70 124, 78 134" />
-                <path d="M100 118 C114 110, 130 112, 138 124" />
-                <path d="M148 138 C158 134, 168 140, 170 148" stroke-width="1.8" />
-                <!-- Little Crumb pen contour ticks -->
-                <path d="M46 156 l-3 6 M54 158 l-3 6 M62 160 l-2 6 M98 164 l-2 6 M106 165 l-1 6 M114 164 l-1 6" stroke-width="1.5" />
-              </g>
-            </svg>
-          </div>
-
-          <!-- Right foreground inked puff hugging lower-right of "Fog" -->
-          <div class="cloud-bank cloud-front-right">
-            <svg viewBox="0 0 720 220" preserveAspectRatio="xMidYMid meet">
-              <path d="M540 166 C524 154, 526 132, 544 124 C546 104, 568 90, 592 98 C606 78, 638 78, 654 98 C676 96, 696 114, 694 134 C708 144, 706 166, 690 176 C674 188, 650 188, 632 178 C610 192, 578 190, 560 176 C548 182, 544 174, 540 166 Z"
-                fill="#141210" transform="translate(3, 4)" />
-              <path d="M540 166 C524 154, 526 132, 544 124 C546 104, 568 90, 592 98 C606 78, 638 78, 654 98 C676 96, 696 114, 694 134 C708 144, 706 166, 690 176 C674 188, 650 188, 632 178 C610 192, 578 190, 560 176 C548 182, 544 174, 540 166 Z"
-                fill="#f7efdd" stroke="#141210" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round" />
-              <path d="M542 162 C560 176, 586 178, 606 168 C628 180, 656 180, 676 166 C686 170, 696 164, 698 154 C684 150, 668 156, 652 150 C628 160, 598 160, 578 150 C562 156, 548 154, 542 162 Z"
-                fill="url(#crumbCrossHatch)" />
-              <g fill="none" stroke="#141210" stroke-width="2.1" stroke-linecap="round">
-                <path d="M566 128 C578 118, 596 118, 604 130" />
-                <path d="M622 114 C636 108, 652 112, 658 124" />
-                <path d="M666 138 C676 136, 684 142, 686 150" stroke-width="1.8" />
-                <path d="M572 158 l2 6 M580 160 l2 6 M588 161 l1 6 M632 162 l2 6 M640 162 l2 6 M648 161 l2 6" stroke-width="1.5" />
-              </g>
-            </svg>
-          </div>
-
-          <!-- Playful lazy Weirdo-comix smoke curls & mini puffs drifting up top -->
-          <div class="cloud-bank cloud-curl-top">
-            <svg viewBox="0 0 720 220" preserveAspectRatio="xMidYMid meet">
-              <g fill="none" stroke="#141210" stroke-width="2.4" stroke-linecap="round">
-                <!-- Left lazy curl -->
-                <path d="M126 52 C112 38, 130 18, 146 30 C156 38, 148 52, 138 48" stroke="#f7eed7" stroke-width="5.2" />
-                <path d="M126 52 C112 38, 130 18, 146 30 C156 38, 148 52, 138 48" stroke="#141210" stroke-width="2.2" />
-                <!-- Right tiny puff ring -->
-                <ellipse cx="596" cy="40" rx="18" ry="10" transform="rotate(-14 596 40)" fill="#f7eed7" stroke="#141210" stroke-width="2.4" />
-                <ellipse cx="596" cy="40" rx="8" ry="3.8" transform="rotate(-14 596 40)" fill="#0b3454" stroke="#141210" stroke-width="1.6" />
-                <!-- Top-center comic puff -->
-                <path d="M342 26 C338 14, 356 8, 366 16 C378 8, 396 16, 392 28 C384 36, 350 36, 342 26 Z"
-                  fill="#faf3e2" stroke="#141210" stroke-width="2.3" stroke-linejoin="round" />
-                <path d="M354 27 l1 4 M364 28 l1 4 M374 28 l1 4 M382 26 l1 4" stroke="#141210" stroke-width="1.4" />
-              </g>
-            </svg>
-          </div>
-        </div>
-        <svg class="wave-divider" viewBox="0 0 360 18" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <defs>
-            <linearGradient id="pfWaveGrad" x1="0" y1="0" x2="360" y2="0" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stop-color="#0e5a8a" stop-opacity="0.1" />
-              <stop offset="22%" stop-color="#4db8e8" />
-              <stop offset="44%" stop-color="#1fa389" />
-              <stop offset="64%" stop-color="#ffd036" />
-              <stop offset="82%" stop-color="#ff6b1a" />
-              <stop offset="100%" stop-color="#ffffff" stop-opacity="0.15" />
-            </linearGradient>
-          </defs>
-          <path d="M4 12 C62 2, 118 2, 180 9 C242 16, 298 16, 356 6" stroke="url(#pfWaveGrad)" stroke-width="2.6" stroke-linecap="round" />
-          <path d="M40 15 C95 8, 138 7, 180 12 C222 17, 268 17, 320 11" stroke="rgba(255,255,255,0.42)" stroke-width="1.2" stroke-linecap="round" />
+    <div class="vinyl-jacket">
+      <div class="cel-banner">
+        <span class="sleeve-edition mono">SIDE A · NO. 01</span>
+        <span class="sleeve-board mono">9'0" CALIFORNIA GUN</span>
+        <svg viewBox="0 0 650 146" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <rect x="0" y="0" width="650" height="146" fill="#e5d5b5"/>
+          <polygon points="150,0 265,0 385,146 245,146" fill="#faf1de" opacity="0.42"/>
+          <polygon points="340,0 415,0 535,146 445,146" fill="#faf1de" opacity="0.28"/>
+          <g class="cel-float">
+            <circle cx="325" cy="82" r="52" fill="#c85a28" stroke="#1f1510" stroke-width="2.6"/>
+            <circle cx="325" cy="82" r="34" fill="#e6ad3a" stroke="#1f1510" stroke-width="2.2"/>
+            <circle cx="325" cy="82" r="16" fill="#faf1de"/>
+          </g>
+          <path d="M-10 100 C95 74, 205 120, 330 92 C455 66, 555 112, 660 88 L660 156 L-10 156 Z" fill="#2c5a63" stroke="#1f1510" stroke-width="2.6"/>
+          <path d="M-10 116 C110 96, 225 134, 355 110 C475 88, 575 126, 660 108 L660 156 L-10 156 Z" fill="#3b6e4c" stroke="#1f1510" stroke-width="2.4"/>
+          <path d="M-10 132 C130 118, 260 142, 410 126 C520 114, 595 136, 660 128 L660 156 L-10 156 Z" fill="#c85a28" stroke="#1f1510" stroke-width="2.2"/>
         </svg>
-        <div class="logo-80s">
-          <div class="bars"><i></i><i></i><i></i></div>
+      </div>
+
+      <div class="jacket-body">
+        <h1 class="groovy-title">Pacific Fog</h1>
+        <div class="surf-vr-stamp mono">
+          <div class="stripes">
+            <i style="background:#c85a28"></i>
+            <i style="background:#e6ad3a"></i>
+            <i style="background:#3b6e4c"></i>
+          </div>
           <span>SURF VR</span>
-          <div class="bars right"><i></i><i></i><i></i></div>
+          <div class="stripes">
+            <i style="background:#3b6e4c"></i>
+            <i style="background:#e6ad3a"></i>
+            <i style="background:#c85a28"></i>
+          </div>
         </div>
-      </div>
 
-      <p class="tagline">
-        Carve sweeping Pacific swells from 2.2m to a 10m Freak Wave on a 9'0" California gun. Golden morning haze, endless rides.
-      </p>
+        <p class="tagline">Drop into heavy 1970s San Francisco outer-reef swells on a 9'0" California gun as golden-morning fog drifts past the Golden Gate.</p>
 
-      <div id="vr-status" class="vr-status">Checking WebXR headset support…</div>
+        <div id="vr-status" class="vr-status mono">Checking WebXR headset support…</div>
 
-      <div class="actions">
-        <button id="btn-enter-vr" class="primary" disabled>Enter VR</button>
-        <button id="btn-desktop" class="secondary">Play on Desktop / Tablet</button>
-      </div>
-
-      <div class="audio-pills">
-        <button id="btn-intro-song" class="pill-btn" type="button">Song: ON</button>
-        <button id="btn-intro-sound" class="pill-btn" type="button">Sound: ON</button>
-      </div>
-
-      <div class="controls-grid">
-        <div class="ctrl-col">
-          <h3>Carve</h3>
-          <p>Spread arms &amp; tilt hands against the horizon.</p>
+        <div class="actions">
+          <button id="btn-enter-vr" class="primary" disabled>Enter VR →</button>
+          <button id="btn-desktop" class="secondary">Play on Desktop / Tablet</button>
         </div>
-        <div class="ctrl-col">
-          <h3>Speed</h3>
-          <p>Left Trigger stalls tail. Right Trigger trims.</p>
-        </div>
-        <div class="ctrl-col">
-          <h3>Lineup &amp; Menu</h3>
-          <p>A / X resets out back. Left Stick opens Settings.</p>
-        </div>
-      </div>
 
-      <div class="key-strip">
-        Desktop: <code>A/D</code> carve · <code>S/W</code> stall/trim · <code>1</code> swell · <code>J</code> song · <code>N</code> sound · <code>R</code> reset · <code>M</code> menu
+        <div class="audio-pills">
+          <button id="btn-intro-song" class="pill-btn" type="button">Song: ON</button>
+          <button id="btn-intro-sound" class="pill-btn" type="button">Sound: ON</button>
+        </div>
+
+        <div class="controls-grid">
+          <div class="ctrl-col">
+            <h3>Carve & Glide</h3>
+            <p>Tilt arms rail-to-rail to steer your 9'0" gun down rolling Pacific walls.</p>
+          </div>
+          <div class="ctrl-col">
+            <h3>Stall & Trim</h3>
+            <p>Left Trigger stalls tail in the pocket. Right Trigger trims for speed.</p>
+          </div>
+          <div class="ctrl-col">
+            <h3>Lineup & Menu</h3>
+            <p>A / X resets out back. Left Stick opens Settings (2.2m–10m swells).</p>
+          </div>
+        </div>
+
+        <div class="key-strip mono">
+          Desktop: <code>A/D</code> carve · <code>S/W</code> stall/trim · <code>1</code> swell · <code>J</code> song · <code>N</code> sound · <code>R</code> reset · <code>M</code> menu
+        </div>
       </div>
     </div>
   </div>
