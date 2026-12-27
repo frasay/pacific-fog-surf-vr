@@ -47,13 +47,23 @@
     }
     #overlay.hidden { display: none; }
 
-    /* Subtle cinematic vignette & film grain feel */
+    /* Subtle cinematic vignette + velvety drifting cloud halos behind the hero card */
     #overlay::before {
       content: '';
       position: absolute;
       inset: 0;
       pointer-events: none;
-      background: radial-gradient(circle at 50% 45%, transparent 45%, rgba(2, 12, 22, 0.65) 100%);
+      background:
+        radial-gradient(ellipse 38% 30% at 18% 28%, rgba(255, 248, 230, 0.16), transparent 72%),
+        radial-gradient(ellipse 42% 32% at 84% 34%, rgba(210, 238, 250, 0.15), transparent 72%),
+        radial-gradient(ellipse 50% 34% at 50% 82%, rgba(255, 230, 185, 0.10), transparent 70%),
+        radial-gradient(circle at 50% 45%, transparent 45%, rgba(2, 12, 22, 0.68) 100%);
+      animation: ambientMistPulse 14s ease-in-out infinite alternate;
+    }
+
+    @keyframes ambientMistPulse {
+      0%   { opacity: 0.88; transform: scale(1); }
+      100% { opacity: 1;    transform: scale(1.03); }
     }
 
     .hero-shell {
@@ -95,9 +105,12 @@
         var(--pf-white) 100%
       );
       box-shadow: 0 2px 14px rgba(255, 180, 48, 0.45);
+      z-index: 6;
     }
 
     .eyebrow {
+      position: relative;
+      z-index: 5;
       display: inline-flex;
       align-items: center;
       gap: 10px;
@@ -105,7 +118,7 @@
       font-weight: 700;
       letter-spacing: 0.30em;
       text-transform: uppercase;
-      color: rgba(253, 251, 246, 0.82);
+      color: rgba(253, 251, 246, 0.86);
       margin-bottom: 10px;
     }
     .eyebrow .dot {
@@ -116,15 +129,113 @@
       box-shadow: 0 0 8px var(--pf-yellow);
     }
 
-    /* Monumental sculptural 1970s Pacific Fog wordmark */
+    /* Monumental sculptural 1970s Pacific Fog wordmark framed by chunky soft clouds */
     .wordmark-wrap {
       position: relative;
       display: flex;
       flex-direction: column;
       align-items: center;
       margin: 2px 0 14px;
+      padding: 14px 10px 4px;
+      isolation: isolate;
     }
+
+    /* Chunky, velvety cloud/smoke layers behind & drifting softly across the lettering */
+    .cloud-stage {
+      position: absolute;
+      inset: -18px -48px -6px;
+      pointer-events: none;
+      overflow: visible;
+    }
+    .cloud-stage.back {
+      z-index: 1;
+    }
+    .cloud-stage.front {
+      z-index: 3;
+    }
+
+    .cloud-bank {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      left: 0;
+      top: 0;
+      will-change: transform, opacity;
+    }
+    .cloud-bank svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    .cloud-back-a {
+      filter: blur(7px);
+      opacity: 0.86;
+      animation: fogDriftBackA 18s ease-in-out infinite alternate;
+    }
+    .cloud-back-b {
+      filter: blur(11px);
+      opacity: 0.68;
+      animation: fogDriftBackB 23s ease-in-out infinite alternate;
+    }
+    .cloud-front-left {
+      filter: blur(5.5px);
+      opacity: 0.82;
+      animation: fogDriftFrontL 13s ease-in-out infinite alternate;
+    }
+    .cloud-front-right {
+      filter: blur(5px);
+      opacity: 0.78;
+      animation: fogDriftFrontR 15.5s ease-in-out infinite alternate;
+    }
+    .cloud-front-center {
+      filter: blur(8px);
+      opacity: 0.56;
+      animation: fogDriftCenter 19s ease-in-out infinite alternate;
+    }
+    .cloud-curl-top {
+      filter: blur(6.5px);
+      opacity: 0.42;
+      animation: fogCurlTop 21s ease-in-out infinite alternate;
+    }
+
+    @keyframes fogDriftBackA {
+      0%   { transform: translate3d(-14px, 3px, 0) scale(1.00); }
+      100% { transform: translate3d(16px, -4px, 0) scale(1.04); }
+    }
+    @keyframes fogDriftBackB {
+      0%   { transform: translate3d(18px, -2px, 0) scale(1.03); }
+      100% { transform: translate3d(-16px, 6px, 0) scale(0.99); }
+    }
+    @keyframes fogDriftFrontL {
+      0%   { transform: translate3d(-18px, 4px, 0) scale(1.00); opacity: 0.74; }
+      50%  { transform: translate3d(8px, -2px, 0) scale(1.05); opacity: 0.88; }
+      100% { transform: translate3d(22px, 5px, 0) scale(0.98); opacity: 0.70; }
+    }
+    @keyframes fogDriftFrontR {
+      0%   { transform: translate3d(18px, 2px, 0) scale(1.02); opacity: 0.70; }
+      50%  { transform: translate3d(-10px, -4px, 0) scale(1.06); opacity: 0.84; }
+      100% { transform: translate3d(-24px, 4px, 0) scale(0.98); opacity: 0.66; }
+    }
+    @keyframes fogDriftCenter {
+      0%   { transform: translate3d(-12px, 6px, 0) scale(0.96); opacity: 0.42; }
+      50%  { transform: translate3d(10px, 0px, 0) scale(1.06); opacity: 0.62; }
+      100% { transform: translate3d(-6px, 4px, 0) scale(1.00); opacity: 0.46; }
+    }
+    @keyframes fogCurlTop {
+      0%   { transform: translate3d(-22px, -2px, 0) scale(0.95); opacity: 0.28; }
+      50%  { transform: translate3d(6px, 4px, 0) scale(1.05); opacity: 0.46; }
+      100% { transform: translate3d(24px, -6px, 0) scale(0.98); opacity: 0.30; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .cloud-bank, #overlay::before { animation: none; }
+    }
+
     h1.title-70s {
+      position: relative;
+      z-index: 2;
       font-family: 'Shrikhand', Georgia, 'Times New Roman', serif;
       font-size: clamp(56px, 11.2vw, 94px);
       font-weight: 400;
@@ -148,20 +259,25 @@
         drop-shadow(2px 3px 0 #1fa389)
         drop-shadow(4px 6px 0 #0e5a8a)
         drop-shadow(7px 10px 0 #051c30)
+        drop-shadow(0 16px 32px rgba(255, 240, 200, 0.22))
         drop-shadow(0 18px 28px rgba(0, 0, 0, 0.55));
       user-select: none;
     }
 
     /* Sleek bespoke horizon-wave SVG divider beneath the wordmark */
     .wave-divider {
+      position: relative;
+      z-index: 5;
       width: min(360px, 84%);
       height: 18px;
-      margin: -4px 0 14px;
+      margin: -2px 0 14px;
       opacity: 0.95;
     }
 
     /* Iconic cutting-edge 1980s VR company sub-logo */
     .logo-80s {
+      position: relative;
+      z-index: 5;
       display: inline-flex;
       align-items: center;
       gap: 14px;
@@ -458,7 +574,126 @@
       </div>
 
       <div class="wordmark-wrap">
+        <!-- Back bank: plump, velvety sunlit cloud puffs cradling the wordmark -->
+        <div class="cloud-stage back" aria-hidden="true">
+          <div class="cloud-bank cloud-back-a">
+            <svg viewBox="0 0 720 220" preserveAspectRatio="xMidYMid slice">
+              <defs>
+                <radialGradient id="pfCloudWarm" cx="50%" cy="38%" r="58%">
+                  <stop offset="0%" stop-color="#fffaf0" stop-opacity="0.92" />
+                  <stop offset="48%" stop-color="#e3eef4" stop-opacity="0.68" />
+                  <stop offset="82%" stop-color="#9ec0d4" stop-opacity="0.30" />
+                  <stop offset="100%" stop-color="#4e7a99" stop-opacity="0" />
+                </radialGradient>
+                <radialGradient id="pfCloudGold" cx="50%" cy="42%" r="56%">
+                  <stop offset="0%" stop-color="#fff3d6" stop-opacity="0.88" />
+                  <stop offset="50%" stop-color="#f2e1c4" stop-opacity="0.56" />
+                  <stop offset="84%" stop-color="#9ab9c9" stop-opacity="0.22" />
+                  <stop offset="100%" stop-color="#3a6584" stop-opacity="0" />
+                </radialGradient>
+              </defs>
+              <!-- Chunky left cumulus bank -->
+              <ellipse cx="120" cy="128" rx="92" ry="62" fill="url(#pfCloudWarm)" />
+              <ellipse cx="176" cy="96" rx="74" ry="54" fill="url(#pfCloudGold)" />
+              <ellipse cx="66" cy="152" rx="68" ry="44" fill="url(#pfCloudWarm)" />
+              <!-- Center soft bed -->
+              <ellipse cx="295" cy="120" rx="108" ry="66" fill="url(#pfCloudWarm)" />
+              <ellipse cx="360" cy="84" rx="88" ry="56" fill="url(#pfCloudGold)" />
+              <ellipse cx="430" cy="118" rx="104" ry="64" fill="url(#pfCloudWarm)" />
+              <!-- Chunky right cumulus bank -->
+              <ellipse cx="556" cy="98" rx="82" ry="56" fill="url(#pfCloudGold)" />
+              <ellipse cx="614" cy="134" rx="92" ry="60" fill="url(#pfCloudWarm)" />
+              <ellipse cx="660" cy="156" rx="66" ry="42" fill="url(#pfCloudWarm)" />
+            </svg>
+          </div>
+          <div class="cloud-bank cloud-back-b">
+            <svg viewBox="0 0 720 220" preserveAspectRatio="xMidYMid slice">
+              <defs>
+                <radialGradient id="pfCloudMist" cx="50%" cy="45%" r="55%">
+                  <stop offset="0%" stop-color="#eef7fb" stop-opacity="0.72" />
+                  <stop offset="56%" stop-color="#b7d8e6" stop-opacity="0.38" />
+                  <stop offset="100%" stop-color="#1f6d8c" stop-opacity="0" />
+                </radialGradient>
+                <radialGradient id="pfCloudSage" cx="50%" cy="45%" r="56%">
+                  <stop offset="0%" stop-color="#e8faf2" stop-opacity="0.54" />
+                  <stop offset="55%" stop-color="#9ad4c4" stop-opacity="0.24" />
+                  <stop offset="100%" stop-color="#1f8c7a" stop-opacity="0" />
+                </radialGradient>
+              </defs>
+              <ellipse cx="225" cy="64" rx="115" ry="52" fill="url(#pfCloudMist)" />
+              <ellipse cx="495" cy="62" rx="110" ry="50" fill="url(#pfCloudSage)" />
+              <ellipse cx="145" cy="162" rx="125" ry="52" fill="url(#pfCloudSage)" />
+              <ellipse cx="360" cy="168" rx="165" ry="56" fill="url(#pfCloudMist)" />
+              <ellipse cx="575" cy="160" rx="125" ry="52" fill="url(#pfCloudMist)" />
+            </svg>
+          </div>
+        </div>
+
         <h1 class="title-70s">Pacific Fog</h1>
+
+        <!-- Front wisps: soft chunky smoke/cloud puffs drifting lazily across edges of the letters -->
+        <div class="cloud-stage front" aria-hidden="true">
+          <div class="cloud-bank cloud-front-left">
+            <svg viewBox="0 0 720 220" preserveAspectRatio="xMidYMid slice">
+              <defs>
+                <radialGradient id="pfPuffFrontL" cx="46%" cy="36%" r="56%">
+                  <stop offset="0%" stop-color="#fffdf8" stop-opacity="0.88" />
+                  <stop offset="42%" stop-color="#eef3f7" stop-opacity="0.60" />
+                  <stop offset="76%" stop-color="#a8c3d4" stop-opacity="0.24" />
+                  <stop offset="100%" stop-color="#60849c" stop-opacity="0" />
+                </radialGradient>
+              </defs>
+              <ellipse cx="118" cy="144" rx="74" ry="44" fill="url(#pfPuffFrontL)" />
+              <ellipse cx="184" cy="152" rx="64" ry="38" fill="url(#pfPuffFrontL)" />
+              <ellipse cx="78" cy="122" rx="46" ry="32" fill="url(#pfPuffFrontL)" />
+              <ellipse cx="152" cy="126" rx="38" ry="26" fill="url(#pfPuffFrontL)" />
+            </svg>
+          </div>
+          <div class="cloud-bank cloud-front-right">
+            <svg viewBox="0 0 720 220" preserveAspectRatio="xMidYMid slice">
+              <defs>
+                <radialGradient id="pfPuffFrontR" cx="54%" cy="36%" r="56%">
+                  <stop offset="0%" stop-color="#fffaf0" stop-opacity="0.84" />
+                  <stop offset="44%" stop-color="#eaeff4" stop-opacity="0.56" />
+                  <stop offset="78%" stop-color="#a6c1d1" stop-opacity="0.22" />
+                  <stop offset="100%" stop-color="#5d8199" stop-opacity="0" />
+                </radialGradient>
+              </defs>
+              <ellipse cx="598" cy="142" rx="72" ry="42" fill="url(#pfPuffFrontR)" />
+              <ellipse cx="534" cy="154" rx="62" ry="36" fill="url(#pfPuffFrontR)" />
+              <ellipse cx="642" cy="120" rx="44" ry="30" fill="url(#pfPuffFrontR)" />
+              <ellipse cx="566" cy="124" rx="36" ry="25" fill="url(#pfPuffFrontR)" />
+            </svg>
+          </div>
+          <div class="cloud-bank cloud-front-center">
+            <svg viewBox="0 0 720 220" preserveAspectRatio="xMidYMid slice">
+              <defs>
+                <radialGradient id="pfPuffCenter" cx="50%" cy="40%" r="54%">
+                  <stop offset="0%" stop-color="#fffdf8" stop-opacity="0.70" />
+                  <stop offset="48%" stop-color="#e5eef4" stop-opacity="0.38" />
+                  <stop offset="100%" stop-color="#8ab0c7" stop-opacity="0" />
+                </radialGradient>
+              </defs>
+              <ellipse cx="290" cy="154" rx="68" ry="34" fill="url(#pfPuffCenter)" />
+              <ellipse cx="364" cy="158" rx="78" ry="38" fill="url(#pfPuffCenter)" />
+              <ellipse cx="436" cy="150" rx="62" ry="32" fill="url(#pfPuffCenter)" />
+            </svg>
+          </div>
+          <div class="cloud-bank cloud-curl-top">
+            <svg viewBox="0 0 720 220" preserveAspectRatio="xMidYMid slice">
+              <defs>
+                <radialGradient id="pfPuffCurl" cx="50%" cy="42%" r="54%">
+                  <stop offset="0%" stop-color="#fffaf0" stop-opacity="0.62" />
+                  <stop offset="50%" stop-color="#dce8f0" stop-opacity="0.30" />
+                  <stop offset="100%" stop-color="#82a7bf" stop-opacity="0" />
+                </radialGradient>
+              </defs>
+              <ellipse cx="248" cy="76" rx="54" ry="28" fill="url(#pfPuffCurl)" />
+              <ellipse cx="288" cy="64" rx="38" ry="22" fill="url(#pfPuffCurl)" />
+              <ellipse cx="478" cy="78" rx="50" ry="26" fill="url(#pfPuffCurl)" />
+            </svg>
+          </div>
+        </div>
         <svg class="wave-divider" viewBox="0 0 360 18" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
           <defs>
             <linearGradient id="pfWaveGrad" x1="0" y1="0" x2="360" y2="0" gradientUnits="userSpaceOnUse">
