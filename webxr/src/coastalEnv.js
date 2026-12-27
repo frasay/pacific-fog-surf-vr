@@ -164,11 +164,13 @@ export class CoastalEnvironment {
       this._sfMatteTex.colorSpace = THREE.SRGBColorSpace;
       this._sfMatteTex.wrapS = THREE.ClampToEdgeWrapping;
       this._sfMatteTex.wrapT = THREE.ClampToEdgeWrapping;
-      this._sfMatteTex.minFilter = THREE.LinearFilter;
+      this._sfMatteTex.minFilter = THREE.LinearMipmapLinearFilter;
       this._sfMatteTex.magFilter = THREE.LinearFilter;
+      this._sfMatteTex.generateMipmaps = true;
+      this._sfMatteTex.anisotropy = 4;
     }
 
-    // --- LAYER 1 (Far, r = 395m): Distant 1970s smoggy San Francisco skyline matte panorama ---
+    // --- LAYER 1 (Far, r = 395m): Crisp 1970s 35mm Kodak film San Francisco panorama ---
     const thetaLength = Math.PI * 1.02;
     const thetaStart = -thetaLength * 0.5;
     const farGeo = new THREE.CylinderGeometry(395, 395, 178, 64, 1, true, thetaStart, thetaLength);
@@ -178,6 +180,7 @@ export class CoastalEnvironment {
       depthWrite: false,
       uniforms: {
         u_map: { value: this._sfMatteTex },
+        u_time: inkSharedUniforms.u_time,
         u_haze_color: { value: new THREE.Color(0xdecab0) },
       },
       vertexShader: /* glsl */ `
@@ -190,23 +193,32 @@ export class CoastalEnvironment {
       fragmentShader: /* glsl */ `
         precision highp float;
         uniform sampler2D u_map;
+        uniform float u_time;
         uniform vec3 u_haze_color;
         varying vec2 v_uv;
 
         void main() {
           vec2 uv = vec2(1.0 - v_uv.x, v_uv.y);
           vec3 tex = texture2D(u_map, uv).rgb;
-          vec3 col = mix(tex, u_haze_color, 0.14);
+          vec3 col = mix(tex, u_haze_color, 0.08);
 
-          // Very soft, diffused morning warmth behind the SF hills (part of the matte fog, no prominent disc)
-          vec2 sun_pos = vec2(0.54, 0.42);
+          // Subtle diffused morning warmth behind SF hills (part of the foggy sky, no harsh sun disc)
+          vec2 sun_pos = vec2(0.55, 0.44);
           vec2 d_sun = (uv - sun_pos) * vec2(1.65, 1.0);
-          float soft_glow = exp(-length(d_sun) * 2.8) * 0.22;
-          col = mix(col, vec3(0.99, 0.88, 0.72), soft_glow);
+          float soft_glow = exp(-length(d_sun) * 2.6) * 0.18;
+          col = mix(col, vec3(0.99, 0.89, 0.74), soft_glow);
 
-          float edge_x = smoothstep(0.0, 0.13, v_uv.x) * (1.0 - smoothstep(0.87, 1.0, v_uv.x));
-          float edge_bot = smoothstep(0.05, 0.22, v_uv.y);
-          float edge_top = 1.0 - smoothstep(0.68, 0.96, v_uv.y);
+          // Tiny realistic pulsing red aviation beacons atop Golden Gate towers & Sutro Tower
+          float pulse1 = 0.45 + 0.55 * sin(u_time * 2.2);
+          float pulse2 = 0.45 + 0.55 * sin(u_time * 2.2 + 1.8);
+          float b_gg_n = exp(-length((uv - vec2(0.168, 0.432)) * vec2(1.78, 1.0)) * 340.0) * pulse1;
+          float b_gg_s = exp(-length((uv - vec2(0.375, 0.418)) * vec2(1.78, 1.0)) * 340.0) * pulse1;
+          float b_sutro = exp(-length((uv - vec2(0.540, 0.470)) * vec2(1.78, 1.0)) * 320.0) * pulse2;
+          col += vec3(1.0, 0.28, 0.16) * clamp(b_gg_n + b_gg_s + b_sutro, 0.0, 1.0) * 0.75;
+
+          float edge_x = smoothstep(0.0, 0.12, v_uv.x) * (1.0 - smoothstep(0.88, 1.0, v_uv.x));
+          float edge_bot = smoothstep(0.08, 0.25, v_uv.y);
+          float edge_top = 1.0 - smoothstep(0.70, 0.96, v_uv.y);
           float alpha = edge_x * edge_bot * edge_top;
 
           if (alpha < 0.005) discard;
@@ -215,19 +227,20 @@ export class CoastalEnvironment {
       `,
     });
     const farMesh = new THREE.Mesh(farGeo, farMat);
-    farMesh.position.set(0, 44, 0);
+    farMesh.position.set(0, 42, 0);
     farMesh.frustumCulled = false;
     farMesh.renderOrder = -3;
     this.worldRoot.add(farMesh);
 
-    // --- LAYER 2 (Mid-Far Parallax, r = 315m): Atmospheric Marin & Lands End headland silhouettes ---
-    const midGeo = new THREE.CylinderGeometry(315, 315, 92, 64, 1, true, -Math.PI * 0.56, Math.PI * 1.12);
+    // --- LAYER 2 (Mid-Far Parallax Fog, r = 315m): High misty marine-layer veil drifting past the bridge ---
+    const midGeo = new THREE.CylinderGeometry(315, 315, 96, 56, 1, true, -Math.PI * 0.58, Math.PI * 1.16);
     const midMat = new THREE.ShaderMaterial({
       side: THREE.BackSide,
       transparent: true,
       depthWrite: false,
       uniforms: {
-        u_haze_color: { value: new THREE.Color(0xdecab0) },
+        u_time: inkSharedUniforms.u_time,
+        u_fog_color: { value: new THREE.Color(0xe3d6c3) },
       },
       vertexShader: /* glsl */ `
         varying vec2 v_uv;
@@ -238,27 +251,40 @@ export class CoastalEnvironment {
       `,
       fragmentShader: /* glsl */ `
         precision highp float;
-        uniform vec3 u_haze_color;
+        uniform float u_time;
+        uniform vec3 u_fog_color;
         varying vec2 v_uv;
 
+        float hash21(vec2 p) {
+          p = fract(p * vec2(123.34, 456.21));
+          p += dot(p, p + 45.32);
+          return fract(p.x * p.y);
+        }
+        float vnoise(vec2 p) {
+          vec2 i = floor(p);
+          vec2 f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          return mix(
+            mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
+            mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x),
+            f.y
+          );
+        }
+
         void main() {
-          float u = v_uv.x;
-          float north_ridge = smoothstep(0.64, 0.88, u) * (0.28 + 0.14 * sin(u * 26.0) + 0.08 * sin(u * 53.0));
-          float south_ridge = (1.0 - smoothstep(0.12, 0.36, u)) * (0.24 + 0.11 * sin(u * 29.0 + 1.2) + 0.06 * sin(u * 61.0));
-          float ridge_h = max(north_ridge, south_ridge);
-
-          float mask = (1.0 - smoothstep(ridge_h - 0.03, ridge_h + 0.025, v_uv.y)) * smoothstep(0.02, 0.14, v_uv.y);
-          float side_fade = smoothstep(0.0, 0.08, u) * (1.0 - smoothstep(0.92, 1.0, u));
-          float alpha = mask * side_fade * 0.62;
-
-          if (alpha < 0.008) discard;
-          vec3 headland_col = mix(vec3(0.46, 0.45, 0.42), u_haze_color, smoothstep(0.05, 0.38, v_uv.y) * 0.55 + 0.30);
-          gl_FragColor = vec4(headland_col, alpha);
+          float n1 = vnoise(vec2(v_uv.x * 5.5 - u_time * 0.008, v_uv.y * 4.5));
+          float n2 = vnoise(vec2(v_uv.x * 12.0 + u_time * 0.005, v_uv.y * 9.0 + 1.7));
+          float bank = smoothstep(0.42, 0.80, n1 * 0.65 + n2 * 0.35);
+          float band_y = smoothstep(0.04, 0.24, v_uv.y) * (1.0 - smoothstep(0.36, 0.72, v_uv.y));
+          float band_x = smoothstep(0.0, 0.14, v_uv.x) * (1.0 - smoothstep(0.86, 1.0, v_uv.x));
+          float alpha = bank * band_y * band_x * 0.24;
+          if (alpha < 0.005) discard;
+          gl_FragColor = vec4(u_fog_color, alpha);
         }
       `,
     });
     const midMesh = new THREE.Mesh(midGeo, midMat);
-    midMesh.position.set(0, 19, 0);
+    midMesh.position.set(0, 20, 0);
     midMesh.frustumCulled = false;
     midMesh.renderOrder = -2;
     this.worldRoot.add(midMesh);
