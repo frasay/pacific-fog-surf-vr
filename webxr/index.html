@@ -47,64 +47,56 @@
     }
     #overlay.hidden { display: none; }
 
-    /* Subtle cinematic vignette + velvety drifting cloud halos behind the hero card */
+    /* Vintage underground-comix Ben-Day halftone backdrop over live WebGL ocean */
     #overlay::before {
       content: '';
       position: absolute;
       inset: 0;
       pointer-events: none;
-      background:
-        radial-gradient(ellipse 38% 30% at 18% 28%, rgba(255, 248, 230, 0.16), transparent 72%),
-        radial-gradient(ellipse 42% 32% at 84% 34%, rgba(210, 238, 250, 0.15), transparent 72%),
-        radial-gradient(ellipse 50% 34% at 50% 82%, rgba(255, 230, 185, 0.10), transparent 70%),
-        radial-gradient(circle at 50% 45%, transparent 45%, rgba(2, 12, 22, 0.68) 100%);
-      animation: ambientMistPulse 14s ease-in-out infinite alternate;
-    }
-
-    @keyframes ambientMistPulse {
-      0%   { opacity: 0.88; transform: scale(1); }
-      100% { opacity: 1;    transform: scale(1.03); }
+      background-image:
+        radial-gradient(rgba(247, 238, 215, 0.09) 1.3px, transparent 1.6px),
+        radial-gradient(circle at 50% 45%, transparent 40%, rgba(2, 12, 22, 0.72) 100%);
+      background-size: 11px 11px, 100% 100%;
     }
 
     .hero-shell {
       position: relative;
-      max-width: 680px;
+      max-width: 690px;
       width: 100%;
       text-align: center;
-      padding: 36px 34px 28px;
-      border-radius: 22px;
+      padding: 34px 32px 26px;
+      border-radius: 18px;
       background: linear-gradient(
         180deg,
-        rgba(8, 34, 58, 0.72) 0%,
-        rgba(6, 26, 46, 0.82) 55%,
-        rgba(5, 22, 38, 0.90) 100%
+        rgba(10, 40, 66, 0.84) 0%,
+        rgba(7, 30, 52, 0.89) 55%,
+        rgba(5, 22, 38, 0.94) 100%
       );
-      border: 1px solid rgba(255, 255, 255, 0.16);
+      border: 3.5px solid #141210;
       box-shadow:
-        0 32px 80px rgba(0, 0, 0, 0.55),
-        0 0 0 1px rgba(77, 184, 232, 0.12),
-        inset 0 1px 0 rgba(255, 255, 255, 0.24),
-        inset 0 -1px 0 rgba(31, 163, 137, 0.18);
+        10px 11px 0 #141210,
+        0 28px 70px rgba(0, 0, 0, 0.62),
+        inset 0 2px 0 rgba(247, 238, 215, 0.25);
       overflow: hidden;
     }
 
-    /* Multi-color luxury 70s California racing crown (Blue · Green · Yellow · Orange · White) */
+    /* Multi-color 70s screenprint comic cover header band */
     .crown-band {
       position: absolute;
       top: 0;
       left: 0;
       right: 0;
-      height: 6px;
+      height: 8px;
+      border-bottom: 2.5px solid #141210;
       background: linear-gradient(
         90deg,
-        var(--pf-blue) 0%,
-        var(--pf-sky) 18%,
-        var(--pf-green) 36%,
-        var(--pf-yellow) 56%,
-        var(--pf-orange) 78%,
-        var(--pf-white) 100%
+        var(--pf-blue) 0% 20%,
+        var(--pf-sky) 20% 38%,
+        var(--pf-green) 38% 56%,
+        var(--pf-yellow) 56% 74%,
+        var(--pf-orange) 74% 90%,
+        #f7eed7 90% 100%
       );
-      box-shadow: 0 2px 14px rgba(255, 180, 48, 0.45);
       z-index: 6;
     }
 
@@ -115,44 +107,45 @@
       align-items: center;
       gap: 10px;
       font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.30em;
+      font-weight: 800;
+      letter-spacing: 0.26em;
       text-transform: uppercase;
-      color: rgba(253, 251, 246, 0.86);
-      margin-bottom: 10px;
+      color: #f7eed7;
+      padding: 4px 12px;
+      border: 2px solid #141210;
+      border-radius: 999px;
+      background: #0e5a8a;
+      box-shadow: 3px 3px 0 #141210;
+      margin-bottom: 8px;
     }
     .eyebrow .dot {
-      width: 5px;
-      height: 5px;
+      width: 6px;
+      height: 6px;
       border-radius: 50%;
       background: var(--pf-yellow);
-      box-shadow: 0 0 8px var(--pf-yellow);
+      border: 1.5px solid #141210;
     }
 
-    /* Monumental sculptural 1970s Pacific Fog wordmark framed by chunky soft clouds */
+    /* Monumental hand-inked underground-comix Pacific Fog wordmark emerging from Crumb clouds */
     .wordmark-wrap {
       position: relative;
       display: flex;
       flex-direction: column;
       align-items: center;
-      margin: 2px 0 14px;
-      padding: 14px 10px 4px;
+      margin: 2px 0 12px;
+      padding: 18px 10px 6px;
       isolation: isolate;
     }
 
-    /* Chunky, velvety cloud/smoke layers behind & drifting softly across the lettering */
+    /* Crisp hand-inked cross-hatched smoke/cloud layers — zero airbrush blur */
     .cloud-stage {
       position: absolute;
-      inset: -18px -48px -6px;
+      inset: -16px -44px -8px;
       pointer-events: none;
       overflow: visible;
     }
-    .cloud-stage.back {
-      z-index: 1;
-    }
-    .cloud-stage.front {
-      z-index: 3;
-    }
+    .cloud-stage.back { z-index: 1; }
+    .cloud-stage.front { z-index: 3; }
 
     .cloud-bank {
       position: absolute;
@@ -160,7 +153,7 @@
       height: 100%;
       left: 0;
       top: 0;
-      will-change: transform, opacity;
+      will-change: transform;
     }
     .cloud-bank svg {
       display: block;
@@ -170,97 +163,68 @@
     }
 
     .cloud-back-a {
-      filter: blur(7px);
-      opacity: 0.86;
-      animation: fogDriftBackA 18s ease-in-out infinite alternate;
-    }
-    .cloud-back-b {
-      filter: blur(11px);
-      opacity: 0.68;
-      animation: fogDriftBackB 23s ease-in-out infinite alternate;
+      animation: crumbDriftBack 11s ease-in-out infinite alternate;
     }
     .cloud-front-left {
-      filter: blur(5.5px);
-      opacity: 0.82;
-      animation: fogDriftFrontL 13s ease-in-out infinite alternate;
+      animation: crumbDriftLeft 8.5s ease-in-out infinite alternate;
     }
     .cloud-front-right {
-      filter: blur(5px);
-      opacity: 0.78;
-      animation: fogDriftFrontR 15.5s ease-in-out infinite alternate;
-    }
-    .cloud-front-center {
-      filter: blur(8px);
-      opacity: 0.56;
-      animation: fogDriftCenter 19s ease-in-out infinite alternate;
+      animation: crumbDriftRight 9.5s ease-in-out infinite alternate;
     }
     .cloud-curl-top {
-      filter: blur(6.5px);
-      opacity: 0.42;
-      animation: fogCurlTop 21s ease-in-out infinite alternate;
+      animation: crumbCurlRise 7.5s ease-in-out infinite alternate;
     }
 
-    @keyframes fogDriftBackA {
-      0%   { transform: translate3d(-14px, 3px, 0) scale(1.00); }
-      100% { transform: translate3d(16px, -4px, 0) scale(1.04); }
+    @keyframes crumbDriftBack {
+      0%   { transform: translate3d(-6px, 2px, 0) rotate(-0.4deg); }
+      100% { transform: translate3d(7px, -2px, 0) rotate(0.4deg); }
     }
-    @keyframes fogDriftBackB {
-      0%   { transform: translate3d(18px, -2px, 0) scale(1.03); }
-      100% { transform: translate3d(-16px, 6px, 0) scale(0.99); }
+    @keyframes crumbDriftLeft {
+      0%   { transform: translate3d(-8px, 3px, 0) rotate(-0.8deg); }
+      100% { transform: translate3d(6px, -2px, 0) rotate(0.6deg); }
     }
-    @keyframes fogDriftFrontL {
-      0%   { transform: translate3d(-18px, 4px, 0) scale(1.00); opacity: 0.74; }
-      50%  { transform: translate3d(8px, -2px, 0) scale(1.05); opacity: 0.88; }
-      100% { transform: translate3d(22px, 5px, 0) scale(0.98); opacity: 0.70; }
+    @keyframes crumbDriftRight {
+      0%   { transform: translate3d(8px, 2px, 0) rotate(0.7deg); }
+      100% { transform: translate3d(-7px, -3px, 0) rotate(-0.6deg); }
     }
-    @keyframes fogDriftFrontR {
-      0%   { transform: translate3d(18px, 2px, 0) scale(1.02); opacity: 0.70; }
-      50%  { transform: translate3d(-10px, -4px, 0) scale(1.06); opacity: 0.84; }
-      100% { transform: translate3d(-24px, 4px, 0) scale(0.98); opacity: 0.66; }
-    }
-    @keyframes fogDriftCenter {
-      0%   { transform: translate3d(-12px, 6px, 0) scale(0.96); opacity: 0.42; }
-      50%  { transform: translate3d(10px, 0px, 0) scale(1.06); opacity: 0.62; }
-      100% { transform: translate3d(-6px, 4px, 0) scale(1.00); opacity: 0.46; }
-    }
-    @keyframes fogCurlTop {
-      0%   { transform: translate3d(-22px, -2px, 0) scale(0.95); opacity: 0.28; }
-      50%  { transform: translate3d(6px, 4px, 0) scale(1.05); opacity: 0.46; }
-      100% { transform: translate3d(24px, -6px, 0) scale(0.98); opacity: 0.30; }
+    @keyframes crumbCurlRise {
+      0%   { transform: translate3d(-4px, 4px, 0) scale(0.98); }
+      100% { transform: translate3d(6px, -6px, 0) scale(1.03); }
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .cloud-bank, #overlay::before { animation: none; }
+      .cloud-bank { animation: none; }
     }
 
     h1.title-70s {
       position: relative;
       z-index: 2;
       font-family: 'Shrikhand', Georgia, 'Times New Roman', serif;
-      font-size: clamp(56px, 11.2vw, 94px);
+      font-size: clamp(54px, 11vw, 92px);
       font-weight: 400;
-      line-height: 0.98;
-      letter-spacing: 0.01em;
-      padding: 6px 12px 10px;
+      line-height: 0.96;
+      letter-spacing: 0.015em;
+      padding: 6px 14px 10px;
+      transform: rotate(-1.6deg);
       background: linear-gradient(
         180deg,
         #fffef8 0%,
         #ffe066 26%,
         #ff991f 58%,
-        #ff5514 86%,
+        #ff5514 88%,
         #d93b0e 100%
       );
       -webkit-background-clip: text;
       background-clip: text;
       -webkit-text-fill-color: transparent;
-      /* Layered 3D ocean-blue + Pacific-green + white pinstripe film-title extrusion */
+      /* Thick dip-pen comic ink outline + off-register 4-color screenprint shadow */
+      -webkit-text-stroke: 2.6px #141210;
+      paint-order: stroke fill;
       filter:
-        drop-shadow(0 1px 0 #ffffff)
-        drop-shadow(2px 3px 0 #1fa389)
-        drop-shadow(4px 6px 0 #0e5a8a)
-        drop-shadow(7px 10px 0 #051c30)
-        drop-shadow(0 16px 32px rgba(255, 240, 200, 0.22))
-        drop-shadow(0 18px 28px rgba(0, 0, 0, 0.55));
+        drop-shadow(2px 2px 0 #141210)
+        drop-shadow(3px 3px 0 #1fa389)
+        drop-shadow(5px 5px 0 #0e5a8a)
+        drop-shadow(8px 9px 0 #141210);
       user-select: none;
     }
 
@@ -274,7 +238,7 @@
       opacity: 0.95;
     }
 
-    /* Iconic cutting-edge 1980s VR company sub-logo */
+    /* Iconic cutting-edge 1980s VR company sub-logo stamped on comic badge */
     .logo-80s {
       position: relative;
       z-index: 5;
@@ -283,12 +247,11 @@
       gap: 14px;
       padding: 7px 22px;
       border-radius: 999px;
-      background: linear-gradient(180deg, rgba(12, 42, 68, 0.94) 0%, rgba(4, 18, 32, 0.98) 100%);
-      border: 1px solid rgba(77, 184, 232, 0.62);
+      background: linear-gradient(180deg, #0b3454 0%, #051c30 100%);
+      border: 2.5px solid #141210;
       box-shadow:
-        0 0 22px rgba(31, 163, 137, 0.28),
-        0 6px 18px rgba(0, 0, 0, 0.40),
-        inset 0 1px 0 rgba(255, 255, 255, 0.28);
+        4px 4px 0 #141210,
+        inset 0 1px 0 rgba(247, 238, 215, 0.30);
       margin-bottom: 18px;
     }
     .logo-80s .bars {
@@ -299,7 +262,7 @@
     }
     .logo-80s .bars i {
       display: block;
-      height: 2px;
+      height: 2.5px;
       border-radius: 2px;
     }
     .logo-80s .bars i:nth-child(1) { background: linear-gradient(90deg, transparent, var(--pf-sky)); }
@@ -316,7 +279,7 @@
       letter-spacing: 0.48em;
       padding-left: 0.48em;
       text-transform: uppercase;
-      background: linear-gradient(180deg, #ffffff 0%, #c8f0ff 52%, #4db8e8 100%);
+      background: linear-gradient(180deg, #f7eed7 0%, #c8f0ff 52%, #4db8e8 100%);
       -webkit-background-clip: text;
       background-clip: text;
       -webkit-text-fill-color: transparent;
@@ -327,13 +290,13 @@
       margin: 0 auto 14px;
       font-size: 14px;
       line-height: 1.55;
-      font-weight: 400;
-      color: rgba(253, 251, 246, 0.80);
+      font-weight: 500;
+      color: rgba(247, 238, 215, 0.88);
     }
 
     .vr-status {
       font-size: 12px;
-      font-weight: 600;
+      font-weight: 700;
       letter-spacing: 0.04em;
       color: #6ce5c8;
       margin-bottom: 16px;
@@ -343,57 +306,63 @@
     .actions {
       display: grid;
       grid-template-columns: 1fr;
-      gap: 10px;
+      gap: 11px;
       max-width: 430px;
-      margin: 0 auto 14px;
+      margin: 0 auto 16px;
     }
     button.primary {
       position: relative;
-      background: linear-gradient(135deg, var(--pf-yellow) 0%, var(--pf-orange) 52%, var(--pf-orange-deep) 100%);
-      color: #14100b;
+      background: linear-gradient(135deg, var(--pf-yellow) 0%, var(--pf-orange) 58%, var(--pf-orange-deep) 100%);
+      color: #141210;
       font-family: 'Orbitron', sans-serif;
       font-weight: 900;
       font-size: 14.5px;
       letter-spacing: 0.14em;
       text-transform: uppercase;
-      border: 1px solid rgba(255, 255, 255, 0.48);
-      border-radius: 12px;
+      border: 2.5px solid #141210;
+      border-radius: 10px;
       padding: 15px 22px;
       cursor: pointer;
-      box-shadow:
-        0 10px 26px rgba(255, 107, 26, 0.36),
-        inset 0 1px 0 rgba(255, 255, 255, 0.55);
-      transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+      box-shadow: 5px 5px 0 #141210;
+      transition: transform 0.10s ease, box-shadow 0.10s ease, filter 0.10s ease;
     }
     button.primary:hover:not(:disabled) {
-      transform: translateY(-1.5px);
+      transform: translate(-1.5px, -1.5px);
       filter: brightness(1.06);
-      box-shadow:
-        0 14px 32px rgba(255, 130, 32, 0.50),
-        inset 0 1px 0 rgba(255, 255, 255, 0.72);
+      box-shadow: 6.5px 6.5px 0 #141210;
+    }
+    button.primary:active:not(:disabled) {
+      transform: translate(3px, 3px);
+      box-shadow: 2px 2px 0 #141210;
     }
     button.primary:disabled {
-      opacity: 0.38;
+      opacity: 0.45;
       filter: saturate(0.45);
       cursor: not-allowed;
-      box-shadow: none;
+      box-shadow: 3px 3px 0 #141210;
     }
     button.secondary {
-      background: rgba(255, 255, 255, 0.08);
-      color: var(--pf-white);
+      background: rgba(14, 90, 138, 0.36);
+      color: #f7eed7;
       font-family: 'Inter', sans-serif;
-      font-weight: 600;
+      font-weight: 700;
       font-size: 13.5px;
       letter-spacing: 0.04em;
-      border: 1px solid rgba(255, 255, 255, 0.24);
-      border-radius: 12px;
+      border: 2.5px solid #141210;
+      border-radius: 10px;
       padding: 12px 18px;
       cursor: pointer;
-      transition: background 0.14s ease, border-color 0.14s ease;
+      box-shadow: 4px 4px 0 #141210;
+      transition: transform 0.10s ease, box-shadow 0.10s ease, background 0.12s ease;
     }
     button.secondary:hover {
-      background: rgba(77, 184, 232, 0.18);
-      border-color: rgba(77, 184, 232, 0.58);
+      background: rgba(31, 163, 137, 0.38);
+      transform: translate(-1px, -1px);
+      box-shadow: 5px 5px 0 #141210;
+    }
+    button.secondary:active {
+      transform: translate(2px, 2px);
+      box-shadow: 2px 2px 0 #141210;
     }
 
     /* Clean minimal audio pill toggles */
@@ -407,17 +376,18 @@
       display: inline-flex;
       align-items: center;
       gap: 7px;
-      background: rgba(14, 90, 138, 0.28);
-      color: var(--pf-white);
+      background: rgba(14, 90, 138, 0.42);
+      color: #f7eed7;
       font-family: 'Inter', sans-serif;
       font-size: 12px;
-      font-weight: 600;
+      font-weight: 700;
       letter-spacing: 0.04em;
-      border: 1px solid rgba(77, 184, 232, 0.35);
+      border: 2px solid #141210;
       border-radius: 999px;
       padding: 6px 14px;
       cursor: pointer;
-      transition: background 0.14s ease, border-color 0.14s ease;
+      box-shadow: 3px 3px 0 #141210;
+      transition: transform 0.10s ease, box-shadow 0.10s ease, background 0.12s ease;
     }
     .pill-btn::before {
       content: '';
@@ -574,123 +544,113 @@
       </div>
 
       <div class="wordmark-wrap">
-        <!-- Back bank: plump, velvety sunlit cloud puffs cradling the wordmark -->
+        <!-- Back bank: chunky hand-inked R. Crumb / Weirdo billowing smoke clouds with dip-pen cross-hatching -->
         <div class="cloud-stage back" aria-hidden="true">
           <div class="cloud-bank cloud-back-a">
-            <svg viewBox="0 0 720 220" preserveAspectRatio="xMidYMid slice">
+            <svg viewBox="0 0 720 220" preserveAspectRatio="xMidYMid meet">
               <defs>
-                <radialGradient id="pfCloudWarm" cx="50%" cy="38%" r="58%">
-                  <stop offset="0%" stop-color="#fffaf0" stop-opacity="0.92" />
-                  <stop offset="48%" stop-color="#e3eef4" stop-opacity="0.68" />
-                  <stop offset="82%" stop-color="#9ec0d4" stop-opacity="0.30" />
-                  <stop offset="100%" stop-color="#4e7a99" stop-opacity="0" />
-                </radialGradient>
-                <radialGradient id="pfCloudGold" cx="50%" cy="42%" r="56%">
-                  <stop offset="0%" stop-color="#fff3d6" stop-opacity="0.88" />
-                  <stop offset="50%" stop-color="#f2e1c4" stop-opacity="0.56" />
-                  <stop offset="84%" stop-color="#9ab9c9" stop-opacity="0.22" />
-                  <stop offset="100%" stop-color="#3a6584" stop-opacity="0" />
-                </radialGradient>
+                <!-- Classic diagonal dip-pen cross-hatching pattern for underground comix cloud shading -->
+                <pattern id="crumbHatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(28)">
+                  <line x1="0" y1="0" x2="0" y2="8" stroke="#141210" stroke-width="1.35" stroke-opacity="0.62" />
+                </pattern>
+                <pattern id="crumbCrossHatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-32)">
+                  <line x1="0" y1="0" x2="0" y2="7" stroke="#141210" stroke-width="1.15" stroke-opacity="0.52" />
+                  <line x1="0" y1="0" x2="7" y2="0" stroke="#141210" stroke-width="0.9" stroke-opacity="0.32" />
+                </pattern>
               </defs>
-              <!-- Chunky left cumulus bank -->
-              <ellipse cx="120" cy="128" rx="92" ry="62" fill="url(#pfCloudWarm)" />
-              <ellipse cx="176" cy="96" rx="74" ry="54" fill="url(#pfCloudGold)" />
-              <ellipse cx="66" cy="152" rx="68" ry="44" fill="url(#pfCloudWarm)" />
-              <!-- Center soft bed -->
-              <ellipse cx="295" cy="120" rx="108" ry="66" fill="url(#pfCloudWarm)" />
-              <ellipse cx="360" cy="84" rx="88" ry="56" fill="url(#pfCloudGold)" />
-              <ellipse cx="430" cy="118" rx="104" ry="64" fill="url(#pfCloudWarm)" />
-              <!-- Chunky right cumulus bank -->
-              <ellipse cx="556" cy="98" rx="82" ry="56" fill="url(#pfCloudGold)" />
-              <ellipse cx="614" cy="134" rx="92" ry="60" fill="url(#pfCloudWarm)" />
-              <ellipse cx="660" cy="156" rx="66" ry="42" fill="url(#pfCloudWarm)" />
-            </svg>
-          </div>
-          <div class="cloud-bank cloud-back-b">
-            <svg viewBox="0 0 720 220" preserveAspectRatio="xMidYMid slice">
-              <defs>
-                <radialGradient id="pfCloudMist" cx="50%" cy="45%" r="55%">
-                  <stop offset="0%" stop-color="#eef7fb" stop-opacity="0.72" />
-                  <stop offset="56%" stop-color="#b7d8e6" stop-opacity="0.38" />
-                  <stop offset="100%" stop-color="#1f6d8c" stop-opacity="0" />
-                </radialGradient>
-                <radialGradient id="pfCloudSage" cx="50%" cy="45%" r="56%">
-                  <stop offset="0%" stop-color="#e8faf2" stop-opacity="0.54" />
-                  <stop offset="55%" stop-color="#9ad4c4" stop-opacity="0.24" />
-                  <stop offset="100%" stop-color="#1f8c7a" stop-opacity="0" />
-                </radialGradient>
-              </defs>
-              <ellipse cx="225" cy="64" rx="115" ry="52" fill="url(#pfCloudMist)" />
-              <ellipse cx="495" cy="62" rx="110" ry="50" fill="url(#pfCloudSage)" />
-              <ellipse cx="145" cy="162" rx="125" ry="52" fill="url(#pfCloudSage)" />
-              <ellipse cx="360" cy="168" rx="165" ry="56" fill="url(#pfCloudMist)" />
-              <ellipse cx="575" cy="160" rx="125" ry="52" fill="url(#pfCloudMist)" />
+
+              <!-- Offset comic ink drop-shadow silhouette -->
+              <path d="M58 166 C34 156, 30 124, 54 110 C48 82, 74 56, 108 62 C122 36, 166 28, 198 50 C222 22, 274 18, 304 44 C338 14, 396 16, 424 46 C458 22, 512 28, 534 58 C568 48, 608 64, 616 96 C648 96, 678 118, 672 146 C688 166, 668 188, 636 186 C616 202, 574 202, 546 188 C516 204, 466 202, 434 188 C398 206, 336 206, 298 190 C262 206, 208 204, 178 188 C142 202, 92 198, 72 178 C62 174, 58 170, 58 166 Z"
+                fill="#141210" transform="translate(5, 6)" />
+
+              <!-- Main lumpy newsprint-cream billowing cloud bank -->
+              <path d="M58 166 C34 156, 30 124, 54 110 C48 82, 74 56, 108 62 C122 36, 166 28, 198 50 C222 22, 274 18, 304 44 C338 14, 396 16, 424 46 C458 22, 512 28, 534 58 C568 48, 608 64, 616 96 C648 96, 678 118, 672 146 C688 166, 668 188, 636 186 C616 202, 574 202, 546 188 C516 204, 466 202, 434 188 C398 206, 336 206, 298 190 C262 206, 208 204, 178 188 C142 202, 92 198, 72 178 C62 174, 58 170, 58 166 Z"
+                fill="#f6eed8" stroke="#141210" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round" />
+
+              <!-- Soft newsprint-sage/blue comic underside shading wash -->
+              <path d="M58 162 C68 176, 98 184, 128 178 C158 188, 198 188, 224 176 C258 190, 302 192, 338 180 C376 194, 422 194, 456 180 C492 192, 534 190, 566 176 C598 186, 636 184, 664 166 C672 160, 674 152, 670 144 C648 162, 614 166, 582 158 C544 172, 492 172, 454 158 C416 174, 356 174, 316 158 C276 174, 218 172, 180 158 C142 170, 96 168, 58 152 Z"
+                fill="#d6e7e3" opacity="0.72" />
+
+              <!-- Dip-pen cross-hatching band tucked along the chunky lower belly -->
+              <path d="M56 156 C78 174, 118 184, 158 176 C192 190, 240 190, 274 178 C312 194, 368 194, 408 180 C446 194, 496 192, 532 178 C568 190, 618 188, 656 170 C670 164, 674 154, 670 144 C652 158, 622 168, 590 162 C558 176, 514 176, 480 166 C444 178, 392 178, 356 166 C320 180, 266 180, 228 166 C190 178, 138 176, 102 164 C80 170, 64 164, 56 156 Z"
+                fill="url(#crumbHatch)" />
+
+              <!-- Hand-drawn interior puff curls & contour ticks -->
+              <g fill="none" stroke="#141210" stroke-width="2.4" stroke-linecap="round">
+                <path d="M98 76 C112 68, 130 72, 136 84" />
+                <path d="M188 60 C206 52, 228 58, 234 74" />
+                <path d="M312 52 C332 42, 358 46, 368 62" />
+                <path d="M432 54 C452 46, 474 52, 482 68" />
+                <path d="M542 70 C562 64, 582 72, 588 88" />
+                <!-- Quick Crumb-style ink ticks under upper lobes -->
+                <path d="M68 118 C78 112, 92 114, 98 122" stroke-width="2" />
+                <path d="M622 108 C634 102, 648 106, 654 116" stroke-width="2" />
+                <path d="M148 44 l-3 7 M156 42 l-2 8 M164 43 l-1 7" stroke-width="1.6" />
+                <path d="M262 32 l-2 8 M270 31 l-1 9 M278 33 l0 7" stroke-width="1.6" />
+                <path d="M376 28 l1 8 M385 29 l1 8 M394 31 l2 7" stroke-width="1.6" />
+                <path d="M490 38 l2 7 M498 41 l2 7 M506 45 l2 6" stroke-width="1.6" />
+              </g>
             </svg>
           </div>
         </div>
 
         <h1 class="title-70s">Pacific Fog</h1>
 
-        <!-- Front wisps: soft chunky smoke/cloud puffs drifting lazily across edges of the letters -->
+        <!-- Front wisps: chunky hand-inked smoke puffs curling over the outer corners + curly smoke rings -->
         <div class="cloud-stage front" aria-hidden="true">
+          <!-- Left foreground inked puff hugging lower-left of "Pacific" -->
           <div class="cloud-bank cloud-front-left">
-            <svg viewBox="0 0 720 220" preserveAspectRatio="xMidYMid slice">
-              <defs>
-                <radialGradient id="pfPuffFrontL" cx="46%" cy="36%" r="56%">
-                  <stop offset="0%" stop-color="#fffdf8" stop-opacity="0.88" />
-                  <stop offset="42%" stop-color="#eef3f7" stop-opacity="0.60" />
-                  <stop offset="76%" stop-color="#a8c3d4" stop-opacity="0.24" />
-                  <stop offset="100%" stop-color="#60849c" stop-opacity="0" />
-                </radialGradient>
-              </defs>
-              <ellipse cx="118" cy="144" rx="74" ry="44" fill="url(#pfPuffFrontL)" />
-              <ellipse cx="184" cy="152" rx="64" ry="38" fill="url(#pfPuffFrontL)" />
-              <ellipse cx="78" cy="122" rx="46" ry="32" fill="url(#pfPuffFrontL)" />
-              <ellipse cx="152" cy="126" rx="38" ry="26" fill="url(#pfPuffFrontL)" />
+            <svg viewBox="0 0 720 220" preserveAspectRatio="xMidYMid meet">
+              <path d="M24 168 C10 156, 12 134, 30 124 C30 104, 52 92, 72 100 C88 82, 120 82, 134 102 C158 98, 178 114, 176 134 C194 142, 198 164, 180 176 C168 188, 144 190, 126 180 C106 192, 74 190, 56 178 C42 184, 28 178, 24 168 Z"
+                fill="#141210" transform="translate(3, 4)" />
+              <path d="M24 168 C10 156, 12 134, 30 124 C30 104, 52 92, 72 100 C88 82, 120 82, 134 102 C158 98, 178 114, 176 134 C194 142, 198 164, 180 176 C168 188, 144 190, 126 180 C106 192, 74 190, 56 178 C42 184, 28 178, 24 168 Z"
+                fill="#faf3e2" stroke="#141210" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round" />
+              <!-- Cross-hatched belly crease -->
+              <path d="M28 164 C44 176, 68 178, 86 168 C108 180, 136 180, 156 168 C170 174, 182 168, 188 158 C174 152, 158 158, 142 152 C118 162, 88 160, 66 150 C48 158, 34 156, 28 164 Z"
+                fill="url(#crumbCrossHatch)" />
+              <g fill="none" stroke="#141210" stroke-width="2.1" stroke-linecap="round">
+                <path d="M44 134 C54 124, 70 124, 78 134" />
+                <path d="M100 118 C114 110, 130 112, 138 124" />
+                <path d="M148 138 C158 134, 168 140, 170 148" stroke-width="1.8" />
+                <!-- Little Crumb pen contour ticks -->
+                <path d="M46 156 l-3 6 M54 158 l-3 6 M62 160 l-2 6 M98 164 l-2 6 M106 165 l-1 6 M114 164 l-1 6" stroke-width="1.5" />
+              </g>
             </svg>
           </div>
+
+          <!-- Right foreground inked puff hugging lower-right of "Fog" -->
           <div class="cloud-bank cloud-front-right">
-            <svg viewBox="0 0 720 220" preserveAspectRatio="xMidYMid slice">
-              <defs>
-                <radialGradient id="pfPuffFrontR" cx="54%" cy="36%" r="56%">
-                  <stop offset="0%" stop-color="#fffaf0" stop-opacity="0.84" />
-                  <stop offset="44%" stop-color="#eaeff4" stop-opacity="0.56" />
-                  <stop offset="78%" stop-color="#a6c1d1" stop-opacity="0.22" />
-                  <stop offset="100%" stop-color="#5d8199" stop-opacity="0" />
-                </radialGradient>
-              </defs>
-              <ellipse cx="598" cy="142" rx="72" ry="42" fill="url(#pfPuffFrontR)" />
-              <ellipse cx="534" cy="154" rx="62" ry="36" fill="url(#pfPuffFrontR)" />
-              <ellipse cx="642" cy="120" rx="44" ry="30" fill="url(#pfPuffFrontR)" />
-              <ellipse cx="566" cy="124" rx="36" ry="25" fill="url(#pfPuffFrontR)" />
+            <svg viewBox="0 0 720 220" preserveAspectRatio="xMidYMid meet">
+              <path d="M540 166 C524 154, 526 132, 544 124 C546 104, 568 90, 592 98 C606 78, 638 78, 654 98 C676 96, 696 114, 694 134 C708 144, 706 166, 690 176 C674 188, 650 188, 632 178 C610 192, 578 190, 560 176 C548 182, 544 174, 540 166 Z"
+                fill="#141210" transform="translate(3, 4)" />
+              <path d="M540 166 C524 154, 526 132, 544 124 C546 104, 568 90, 592 98 C606 78, 638 78, 654 98 C676 96, 696 114, 694 134 C708 144, 706 166, 690 176 C674 188, 650 188, 632 178 C610 192, 578 190, 560 176 C548 182, 544 174, 540 166 Z"
+                fill="#f7efdd" stroke="#141210" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round" />
+              <path d="M542 162 C560 176, 586 178, 606 168 C628 180, 656 180, 676 166 C686 170, 696 164, 698 154 C684 150, 668 156, 652 150 C628 160, 598 160, 578 150 C562 156, 548 154, 542 162 Z"
+                fill="url(#crumbCrossHatch)" />
+              <g fill="none" stroke="#141210" stroke-width="2.1" stroke-linecap="round">
+                <path d="M566 128 C578 118, 596 118, 604 130" />
+                <path d="M622 114 C636 108, 652 112, 658 124" />
+                <path d="M666 138 C676 136, 684 142, 686 150" stroke-width="1.8" />
+                <path d="M572 158 l2 6 M580 160 l2 6 M588 161 l1 6 M632 162 l2 6 M640 162 l2 6 M648 161 l2 6" stroke-width="1.5" />
+              </g>
             </svg>
           </div>
-          <div class="cloud-bank cloud-front-center">
-            <svg viewBox="0 0 720 220" preserveAspectRatio="xMidYMid slice">
-              <defs>
-                <radialGradient id="pfPuffCenter" cx="50%" cy="40%" r="54%">
-                  <stop offset="0%" stop-color="#fffdf8" stop-opacity="0.70" />
-                  <stop offset="48%" stop-color="#e5eef4" stop-opacity="0.38" />
-                  <stop offset="100%" stop-color="#8ab0c7" stop-opacity="0" />
-                </radialGradient>
-              </defs>
-              <ellipse cx="290" cy="154" rx="68" ry="34" fill="url(#pfPuffCenter)" />
-              <ellipse cx="364" cy="158" rx="78" ry="38" fill="url(#pfPuffCenter)" />
-              <ellipse cx="436" cy="150" rx="62" ry="32" fill="url(#pfPuffCenter)" />
-            </svg>
-          </div>
+
+          <!-- Playful lazy Weirdo-comix smoke curls & mini puffs drifting up top -->
           <div class="cloud-bank cloud-curl-top">
-            <svg viewBox="0 0 720 220" preserveAspectRatio="xMidYMid slice">
-              <defs>
-                <radialGradient id="pfPuffCurl" cx="50%" cy="42%" r="54%">
-                  <stop offset="0%" stop-color="#fffaf0" stop-opacity="0.62" />
-                  <stop offset="50%" stop-color="#dce8f0" stop-opacity="0.30" />
-                  <stop offset="100%" stop-color="#82a7bf" stop-opacity="0" />
-                </radialGradient>
-              </defs>
-              <ellipse cx="248" cy="76" rx="54" ry="28" fill="url(#pfPuffCurl)" />
-              <ellipse cx="288" cy="64" rx="38" ry="22" fill="url(#pfPuffCurl)" />
-              <ellipse cx="478" cy="78" rx="50" ry="26" fill="url(#pfPuffCurl)" />
+            <svg viewBox="0 0 720 220" preserveAspectRatio="xMidYMid meet">
+              <g fill="none" stroke="#141210" stroke-width="2.4" stroke-linecap="round">
+                <!-- Left lazy curl -->
+                <path d="M126 52 C112 38, 130 18, 146 30 C156 38, 148 52, 138 48" stroke="#f7eed7" stroke-width="5.2" />
+                <path d="M126 52 C112 38, 130 18, 146 30 C156 38, 148 52, 138 48" stroke="#141210" stroke-width="2.2" />
+                <!-- Right tiny puff ring -->
+                <ellipse cx="596" cy="40" rx="18" ry="10" transform="rotate(-14 596 40)" fill="#f7eed7" stroke="#141210" stroke-width="2.4" />
+                <ellipse cx="596" cy="40" rx="8" ry="3.8" transform="rotate(-14 596 40)" fill="#0b3454" stroke="#141210" stroke-width="1.6" />
+                <!-- Top-center comic puff -->
+                <path d="M342 26 C338 14, 356 8, 366 16 C378 8, 396 16, 392 28 C384 36, 350 36, 342 26 Z"
+                  fill="#faf3e2" stroke="#141210" stroke-width="2.3" stroke-linejoin="round" />
+                <path d="M354 27 l1 4 M364 28 l1 4 M374 28 l1 4 M382 26 l1 4" stroke="#141210" stroke-width="1.4" />
+              </g>
             </svg>
           </div>
         </div>
