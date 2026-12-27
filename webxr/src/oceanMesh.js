@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { createInkMaterial } from './inkMaterial.js';
 
 const OCEAN_VERTEX_SHADER = /* glsl */ `
 uniform float u_time;
@@ -108,7 +107,7 @@ void main() {
   vec4 wp = modelMatrix * vec4(position, 1.0);
   OceanEval center = evaluate_ocean_3d(wp.x, wp.z, u_time);
 
-  const float eps = 0.30;
+  const float eps = 0.28;
   vec3 p_xp = evaluate_ocean_3d(wp.x + eps, wp.z, u_time).pos;
   vec3 p_xm = evaluate_ocean_3d(wp.x - eps, wp.z, u_time).pos;
   vec3 p_zp = evaluate_ocean_3d(wp.x, wp.z + eps, u_time).pos;
@@ -127,7 +126,9 @@ void main() {
 }
 `;
 
-// 1970s San Francisco Pacific Ocean Shader (moody Northern California kelp-teal + warm 35mm golden smog sheen)
+// Realistic Pacific Ocean Water Shader:
+// Multi-octave capillary wind-chop bump normals, shimmering golden sun glitter facets,
+// Beer-Lambert emerald-jade subsurface scattering, Schlick Fresnel sky reflection, & organic frothy sea foam.
 const OCEAN_FRAGMENT_SHADER = /* glsl */ `
 precision highp float;
 
@@ -165,65 +166,78 @@ float value_noise(vec2 p) {
   return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
 }
 
+// 4-octave directional ocean capillary wave height for realistic micro-facet normals
+float ocean_chop(vec2 p, float t) {
+  float h = 0.0;
+  h += value_noise(p * 0.38 + vec2(t * 0.22, -t * 0.56)) * 0.44;
+  h += value_noise(p * 0.96 + vec2(-t * 0.34, -t * 0.72)) * 0.28;
+  h += value_noise(p * 2.35 + vec2(t * 0.45, -t * 1.15)) * 0.17;
+  h += value_noise(p * 5.40 + vec2(-t * 0.62, -t * 1.65)) * 0.11;
+  return h;
+}
+
 void main() {
   vec3 N = gl_FrontFacing ? normalize(v_world_normal) : -normalize(v_world_normal);
   vec3 L = normalize(u_sun_dir);
   vec3 V = normalize(cameraPosition - v_world_pos);
   vec3 H = normalize(L + V);
 
-  vec2 uv1 = v_world_pos.xz * 0.22 + vec2(0.0, -u_time * 0.52);
-  vec2 uv2 = v_world_pos.xz * 0.72 + vec2(u_time * 0.26 * u_break_dir, -u_time * 0.42);
-  vec2 uv3 = v_world_pos.xz * 2.05 + vec2(-u_time * 0.22, -u_time * 0.90);
-  vec2 uv_draw = vec2(v_world_pos.x * 0.75, v_world_pos.z * 0.20 - u_time * 1.05);
+  float dist = length(v_world_pos.xz - cameraPosition.xz);
+  // Distance-attenuated finite-difference capillary normal map (zero distant aliasing!)
+  float chop_fade = 1.0 - smoothstep(45.0, 195.0, dist);
+  float e = 0.14;
+  float c0 = ocean_chop(v_world_pos.xz, u_time);
+  float cx = ocean_chop(v_world_pos.xz + vec2(e, 0.0), u_time);
+  float cz = ocean_chop(v_world_pos.xz + vec2(0.0, e), u_time);
+  vec2 d_chop = vec2(cx - c0, cz - c0) / e;
 
-  float n1 = value_noise(uv1);
-  float n2 = value_noise(uv2);
-  float n3 = value_noise(uv3);
-  float n_draw = value_noise(uv_draw);
-  float ripple = n1 * 0.42 + n2 * 0.34 + n3 * 0.24;
-
-  vec3 N_rip = normalize(N + vec3((n2 - 0.5) * 0.20 + (n_draw - 0.5) * 0.10, 0.0, (n3 - 0.5) * 0.20));
+  // Fine wind-driven glassy streaks drawn up the steep wave face
+  float face_draw = value_noise(vec2(v_world_pos.x * 0.85, v_world_pos.z * 0.18 - u_time * 1.10));
+  vec3 N_rip = normalize(N + vec3(-d_chop.x * 0.36 * chop_fade, 0.0, -d_chop.y * 0.36 * chop_fade));
 
   float ndotl = clamp(dot(N_rip, L), 0.0, 1.0);
-  float fresnel = pow(1.0 - clamp(dot(N_rip, V), 0.0, 1.0), 3.2);
-  float spec_broad = pow(clamp(dot(N_rip, H), 0.0, 1.0), 22.0);
-  float spec_sharp = pow(clamp(dot(N_rip, H), 0.0, 1.0), 96.0);
-  float height_grad = clamp((v_wave_height + 0.65) / max(u_base_height * 1.1, 3.2), 0.0, 1.0);
+  float ndotv = clamp(dot(N_rip, V), 0.0, 1.0);
+  // Physical Schlick Fresnel for water (F0 = 0.02)
+  float fresnel = 0.02 + 0.98 * pow(1.0 - ndotv, 4.6);
 
-  vec3 water_col = mix(u_deep_color, u_mid_color, smoothstep(0.06, 0.72, height_grad));
+  // Deep Pacific water absorption & backlit Beer-Lambert emerald-jade subsurface scattering
+  float height_grad = clamp((v_wave_height + 0.65) / max(u_base_height * 1.05, 3.2), 0.0, 1.0);
+  vec3 water_col = mix(u_deep_color, u_mid_color, smoothstep(0.05, 0.72, height_grad));
 
-  float sss = clamp(v_face_energy * smoothstep(0.18, 0.95, height_grad), 0.0, 1.0);
-  water_col = mix(water_col, u_jade_color, sss * 0.72);
-  water_col *= (0.76 + 0.38 * ndotl + (ripple - 0.5) * 0.16);
-  water_col = mix(water_col, u_sky_reflect_color, fresnel * 0.48);
+  float back_scatter = pow(clamp(dot(V, -L + N_rip * 0.45), 0.0, 1.0), 2.5);
+  float thin_crest = smoothstep(0.24, 0.96, height_grad) * (0.45 + 0.55 * v_face_energy);
+  float sss = clamp(thin_crest * (0.62 + 0.55 * back_scatter), 0.0, 1.0);
+  water_col = mix(water_col, u_jade_color, sss * 0.78);
 
-  float draw_lines = smoothstep(0.58, 0.78, n_draw) * v_face_energy * 0.18;
-  float contour_phase = v_wave_height * 3.8 + (n1 - 0.5) * 0.45;
-  float contour_f = abs(fract(contour_phase) - 0.5);
-  float slope_mag = length(N.xz);
-  float contour_line = (1.0 - smoothstep(0.02, 0.06, contour_f)) * smoothstep(0.08, 0.28, slope_mag) * 0.28;
+  // Subtle surface shading from chop + drawn-up glassy face texture
+  water_col *= (0.74 + 0.34 * ndotl + (c0 - 0.5) * 0.14 + (face_draw - 0.5) * 0.06 * v_face_energy);
 
-  vec3 deep_ink = u_deep_color * 0.36;
-  vec3 col = mix(water_col, deep_ink, clamp(max(contour_line, draw_lines), 0.0, 0.52));
-  col += u_sun_color * (spec_broad * 0.24 + spec_sharp * 0.85);
+  // Realistic foggy morning sky reflection via Fresnel
+  vec3 col = mix(water_col, u_sky_reflect_color, clamp(fresnel * 0.88, 0.0, 0.86));
 
-  float foam_pat = n1 * 0.42 + n2 * 0.34 + n3 * 0.24;
-  float foam_val = v_foam + (foam_pat - 0.5) * 0.42;
+  // Glistening liquid-gold morning sun path broken into sparkling capillary micro-facets!
+  float spec_broad = pow(clamp(dot(N_rip, H), 0.0, 1.0), 28.0);
+  float spec_sparkle = pow(clamp(dot(N_rip, H), 0.0, 1.0), 240.0);
+  col += u_sun_color * (spec_broad * 0.30 + spec_sparkle * 1.35 * (0.45 + 0.55 * chop_fade));
 
-  float aerated = smoothstep(0.18, 0.44, foam_val);
-  vec3 aerated_col = vec3(0.76, 0.87, 0.84);
-  col = mix(col, aerated_col, aerated * 0.56);
+  // --- Realistic Organic Pacific Whitewater & Lacy Foam Streaks (zero cartoon ink outlines!) ---
+  float foam_fine = value_noise(v_world_pos.xz * 3.1 + vec2(u_time * 0.18, -u_time * 0.62));
+  float foam_med = value_noise(v_world_pos.xz * 1.15 + vec2(-u_time * 0.14, -u_time * 0.38));
+  float foam_pat = c0 * 0.35 + foam_med * 0.35 + foam_fine * 0.30;
 
-  float foam_edge = smoothstep(0.32, 0.40, foam_val) * (1.0 - smoothstep(0.40, 0.48, foam_val)) * 0.36;
-  col = mix(col, deep_ink, foam_edge);
+  float foam_val = v_foam + (foam_pat - 0.48) * 0.46;
+  // Subsurface aerated turquoise-mint water right beneath breaking whitewater
+  float aerated = smoothstep(0.16, 0.46, foam_val);
+  col = mix(col, vec3(0.56, 0.78, 0.77), aerated * 0.52);
 
-  float foam_fill = smoothstep(0.40, 0.58, foam_val);
-  float lace = smoothstep(0.68, 0.84, foam_pat) * smoothstep(0.14, 0.42, v_foam) * 0.72;
-  float total_foam = clamp(max(foam_fill, lace), 0.0, 1.0);
-  vec3 foam_lit = mix(vec3(0.92, 0.93, 0.90), vec3(0.99, 0.95, 0.89), 0.45 + 0.55 * ndotl);
+  // Crisp frothy whitewater core + delicate wind-stretched sea-foam lace
+  float foam_core = smoothstep(0.42, 0.62, foam_val);
+  float foam_lace = smoothstep(0.64, 0.82, foam_pat) * smoothstep(0.12, 0.44, v_foam) * 0.76;
+  float total_foam = clamp(max(foam_core, foam_lace), 0.0, 1.0);
+  vec3 foam_lit = mix(vec3(0.86, 0.88, 0.86), vec3(0.99, 0.96, 0.91), 0.45 + 0.55 * ndotl);
   col = mix(col, foam_lit, total_foam);
 
-  float dist = length(v_world_pos.xz - cameraPosition.xz);
+  // Warm foggy Pacific horizon haze melting seamlessly into the layered SF matte painting
   float haze = smoothstep(130.0, 275.0, dist);
   col = mix(col, u_haze_color, haze * 0.88);
 
@@ -236,7 +250,7 @@ export class OceanMesh {
     this.waveField = waveField;
     this.settings = settings;
     this.group = new THREE.Group();
-    this.gridSegments = 152;
+    this.gridSegments = 176;
     this.halfExtent = 280.0;
     this.snapStep = 2.0;
 
@@ -254,11 +268,11 @@ export class OceanMesh {
       u_reef_slope: { value: 0.74 },
       u_swell_amps: { value: new THREE.Vector2(0.34, 0.18) },
       u_sun_dir: { value: new THREE.Vector3(-0.08, 0.145, 0.986).normalize() },
-      u_sun_color: { value: new THREE.Color(0xffd99e) },
-      u_deep_color: { value: new THREE.Color(0x0c2c3e) },
-      u_mid_color: { value: new THREE.Color(0x1b5661) },
-      u_jade_color: { value: new THREE.Color(0x36948a) },
-      u_sky_reflect_color: { value: new THREE.Color(0xe6c7a3) },
+      u_sun_color: { value: new THREE.Color(0xffdfa6) },
+      u_deep_color: { value: new THREE.Color(0x0b293b) },
+      u_mid_color: { value: new THREE.Color(0x18525e) },
+      u_jade_color: { value: new THREE.Color(0x329188) },
+      u_sky_reflect_color: { value: new THREE.Color(0xe6ccb0) },
       u_haze_color: { value: new THREE.Color(0xdecab0) },
     };
 
@@ -315,16 +329,14 @@ export class OceanMesh {
   }
 
   _buildLipSpray() {
-    this._sprayCount = 96;
-    const geo = new THREE.IcosahedronGeometry(0.18, 0);
-    const mat = createInkMaterial({
-      washColor: 0xf4f2e8,
-      lightColor: 0xfffcf5,
-      inkColor: 0x1c5259,
-      washOpacity: 0.68,
-      tone: 0.96,
-      outline: 0.35,
-      hatch: 0.0,
+    // Soft translucent sea-mist spray feathering off the peeling Pacific crest
+    this._sprayCount = 120;
+    const geo = new THREE.IcosahedronGeometry(0.14, 0);
+    const mat = new THREE.MeshBasicMaterial({
+      color: 0xf7f4ea,
+      transparent: true,
+      opacity: 0.48,
+      depthWrite: false,
     });
     this._sprayMesh = new THREE.InstancedMesh(geo, mat, this._sprayCount);
     this._sprayMesh.frustumCulled = false;
@@ -354,18 +366,18 @@ export class OceanMesh {
       if (s.life >= 1.0 && peelPts.length > 0) {
         const pt = peelPts[i % peelPts.length];
         s.pos.set(
-          pt.x + (Math.random() - 0.5) * 5.2,
-          pt.y + 0.25 + Math.random() * 0.55,
-          pt.z + 0.6 + (Math.random() - 0.5) * 1.8
+          pt.x + (Math.random() - 0.5) * 5.8,
+          pt.y + 0.20 + Math.random() * 0.55,
+          pt.z + 0.5 + (Math.random() - 0.5) * 1.8
         );
-        s.vel.set((Math.random() - 0.5) * 2.2, 1.5 + Math.random() * 2.4, -0.8 + Math.random() * 2.0);
+        s.vel.set((Math.random() - 0.5) * 2.0, 1.4 + Math.random() * 2.2, -1.0 + Math.random() * 1.8);
         s.life = 0.0;
       } else {
-        s.vel.y -= 6.5 * delta;
+        s.vel.y -= 6.0 * delta;
         s.pos.addScaledVector(s.vel, delta);
       }
 
-      const scale = peelPts.length > 0 ? Math.sin(Math.min(s.life, 1.0) * Math.PI) * 1.15 : 0.001;
+      const scale = peelPts.length > 0 ? Math.sin(Math.min(s.life, 1.0) * Math.PI) * 1.25 : 0.001;
       this._dummy.position.copy(s.pos);
       this._dummy.scale.setScalar(Math.max(scale, 0.001));
       this._dummy.updateMatrix();

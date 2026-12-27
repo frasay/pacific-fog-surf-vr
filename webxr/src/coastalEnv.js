@@ -2,13 +2,45 @@ import * as THREE from 'three';
 import { createInkMaterial, inkSharedUniforms } from './inkMaterial.js';
 
 /**
+ * Helper: Builds a sculpted, tapered aerodynamic wing panel BufferGeometry (no boxy rectangles!)
+ */
+function createWingSectionGeo(span, chordRoot, chordTip, sweepZ, thick = 0.022) {
+  // Smooth cambered airfoil-like tapered wing blade along +X
+  const verts = new Float32Array([
+    // Top surface (root LE, root TE, tip TE, tip LE)
+    0, thick * 0.6, -chordRoot * 0.45,
+    0, thick * 0.2, chordRoot * 0.55,
+    span, thick * 0.1, sweepZ + chordTip * 0.55,
+    span, thick * 0.35, sweepZ - chordTip * 0.45,
+    // Bottom surface
+    0, -thick * 0.4, -chordRoot * 0.45,
+    0, -thick * 0.2, chordRoot * 0.55,
+    span, -thick * 0.1, sweepZ + chordTip * 0.55,
+    span, -thick * 0.25, sweepZ - chordTip * 0.45,
+  ]);
+  const indices = [
+    0, 1, 2, 0, 2, 3, // top
+    4, 6, 5, 4, 7, 6, // bottom
+    0, 3, 7, 0, 7, 4, // leading edge
+    1, 5, 6, 1, 6, 2, // trailing edge
+    3, 2, 6, 3, 6, 7, // tip
+  ];
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(verts, 3));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
  * Pacific Fog — Pure "Player & The Sea" Layered 1970s San Francisco Horizon:
- * - Warm 1970s Kodak 35mm golden-smog Pacific sky dome
+ * - Soft foggy morning Pacific sky dome (subtle diffused golden glow, no harsh sun disc)
  * - 3-layer parallax horizon backdrop:
  *   1. Far 1970s smoggy San Francisco skyline, Golden Gate & Sutro Tower matte panorama (r = 395m)
  *   2. Mid-far atmospheric parallax Marin & Lands End coastal headland silhouettes (r = 315m)
  *   3. Slow-drifting translucent 3D coastal marine-layer fog ribbons (r = 242m)
- * - Clean open sea (no rocks, boats, or planes) + wide-gliding Pacific coastal gulls
+ * - Classic weathered red-and-white offshore channel buoy bobbing out the back
+ * - Realistic sculpted Pacific coastal gulls with tapered swept wings & natural soaring flight
  */
 export class CoastalEnvironment {
   constructor(waveField, settings) {
@@ -73,27 +105,25 @@ export class CoastalEnvironment {
           vec3 d = normalize(v_dir);
           float up = clamp(d.y, 0.0, 1.0);
 
-          // 1970s San Francisco golden-peach sunrise over the smoggy eastern city skyline
-          vec3 sf_zenith = vec3(0.46, 0.57, 0.68);
-          vec3 sf_mid = vec3(0.86, 0.78, 0.69);
-          vec3 sf_horiz = vec3(0.94, 0.78, 0.60);
+          // Soft foggy 1970s San Francisco morning marine-layer sky
+          vec3 sf_zenith = vec3(0.49, 0.59, 0.69);
+          vec3 sf_mid = vec3(0.84, 0.79, 0.72);
+          vec3 sf_horiz = vec3(0.89, 0.79, 0.67);
           vec3 col = mix(sf_horiz, sf_mid, smoothstep(0.0, 0.25, up));
-          col = mix(col, sf_zenith, smoothstep(0.22, 0.82, up));
+          col = mix(col, sf_zenith, smoothstep(0.22, 0.84, up));
 
           // Soft hazy Pacific marine clouds drifting high overhead
-          vec2 cloud_uv = d.xz / (max(d.y, 0.07) + 0.16) * 1.25 + vec2(u_time * 0.009, 0.0);
+          vec2 cloud_uv = d.xz / (max(d.y, 0.07) + 0.16) * 1.25 + vec2(u_time * 0.008, 0.0);
           float c1 = vnoise(cloud_uv);
           float c2 = vnoise(cloud_uv * 2.4 + vec2(4.1, 1.7));
           float c_val = c1 * 0.65 + c2 * 0.35;
-          float cloud_body = smoothstep(0.48, 0.75, c_val) * smoothstep(0.05, 0.24, d.y);
-          col = mix(col, vec3(0.99, 0.90, 0.78), cloud_body * 0.40);
+          float cloud_body = smoothstep(0.48, 0.76, c_val) * smoothstep(0.05, 0.24, d.y);
+          col = mix(col, vec3(0.96, 0.90, 0.82), cloud_body * 0.38);
 
-          // Glowing golden sunrise disc + warm atmospheric corona right over San Francisco!
+          // Subtle diffused morning warmth behind the coastal fog (no harsh sun disc!)
           float sun_dot = max(dot(d, normalize(u_sun_dir)), 0.0);
-          float sun_halo = pow(sun_dot, 7.0) * 0.45 + pow(sun_dot, 36.0) * 0.42;
-          float sun_disc = smoothstep(0.9972, 0.9990, sun_dot);
-          col = mix(col, vec3(1.0, 0.86, 0.62), clamp(sun_halo, 0.0, 1.0));
-          col = mix(col, vec3(1.0, 0.97, 0.86), sun_disc * 0.96);
+          float misty_glow = pow(sun_dot, 5.0) * 0.24;
+          col = mix(col, vec3(0.98, 0.86, 0.70), clamp(misty_glow, 0.0, 0.45));
 
           gl_FragColor = vec4(clamp(col, 0.04, 1.0), 1.0);
         }
@@ -101,9 +131,9 @@ export class CoastalEnvironment {
     });
     this.group.add(new THREE.Mesh(skyGeo, skyMat));
 
-    this.group.add(new THREE.HemisphereLight(0xfbe8cf, 0x1e353d, 1.05));
-    const sun = new THREE.DirectionalLight(0xffdca8, 1.45);
-    sun.position.set(-8, 15, 98);
+    this.group.add(new THREE.HemisphereLight(0xf6e8d4, 0x1e353d, 1.12));
+    const sun = new THREE.DirectionalLight(0xffe1b8, 1.38);
+    sun.position.set(-8, 18, 98);
     this.group.add(sun);
   }
 
@@ -117,9 +147,9 @@ export class CoastalEnvironment {
 
     const bdir = this.settings ? this.settings.breakDirection : 1.0;
 
-    // Sunrise directly over the eastern San Francisco skyline (+Z)
+    // Diffused eastern morning light over San Francisco for glistening Pacific water
     inkSharedUniforms.u_sun_dir.value.set(-0.08, 0.145, 0.986).normalize();
-    inkSharedUniforms.u_sunset_mix.value = 0.32;
+    inkSharedUniforms.u_sunset_mix.value = 0.28;
     inkSharedUniforms.u_haze_color.value.set(0xdecab0);
 
     this._buildLayeredMatteHorizon();
@@ -138,7 +168,7 @@ export class CoastalEnvironment {
       this._sfMatteTex.magFilter = THREE.LinearFilter;
     }
 
-    // --- LAYER 1 (Far, r = 395m): Distant 1970s smoggy San Francisco skyline & sunrise glow ---
+    // --- LAYER 1 (Far, r = 395m): Distant 1970s smoggy San Francisco skyline matte panorama ---
     const thetaLength = Math.PI * 1.02;
     const thetaStart = -thetaLength * 0.5;
     const farGeo = new THREE.CylinderGeometry(395, 395, 178, 64, 1, true, thetaStart, thetaLength);
@@ -166,16 +196,13 @@ export class CoastalEnvironment {
         void main() {
           vec2 uv = vec2(1.0 - v_uv.x, v_uv.y);
           vec3 tex = texture2D(u_map, uv).rgb;
-          vec3 col = mix(tex, u_haze_color, 0.12);
+          vec3 col = mix(tex, u_haze_color, 0.14);
 
-          // Warm sunrise disc & golden bloom peeking right above the San Francisco city skyline!
-          vec2 sun_pos = vec2(0.54, 0.45);
-          vec2 d_sun = (uv - sun_pos) * vec2(1.78, 1.0);
-          float r_sun = length(d_sun);
-          float sunrise_halo = exp(-r_sun * 3.8) * 0.52;
-          float sunrise_disc = 1.0 - smoothstep(0.022, 0.042, r_sun);
-          col = mix(col, vec3(1.0, 0.85, 0.56), clamp(sunrise_halo, 0.0, 0.72));
-          col = mix(col, vec3(1.0, 0.97, 0.85), sunrise_disc * 0.92);
+          // Very soft, diffused morning warmth behind the SF hills (part of the matte fog, no prominent disc)
+          vec2 sun_pos = vec2(0.54, 0.42);
+          vec2 d_sun = (uv - sun_pos) * vec2(1.65, 1.0);
+          float soft_glow = exp(-length(d_sun) * 2.8) * 0.22;
+          col = mix(col, vec3(0.99, 0.88, 0.72), soft_glow);
 
           float edge_x = smoothstep(0.0, 0.13, v_uv.x) * (1.0 - smoothstep(0.87, 1.0, v_uv.x));
           float edge_bot = smoothstep(0.05, 0.22, v_uv.y);
@@ -200,7 +227,7 @@ export class CoastalEnvironment {
       transparent: true,
       depthWrite: false,
       uniforms: {
-        u_haze_color: { value: new THREE.Color(0xd9cab4) },
+        u_haze_color: { value: new THREE.Color(0xdecab0) },
       },
       vertexShader: /* glsl */ `
         varying vec2 v_uv;
@@ -326,74 +353,86 @@ export class CoastalEnvironment {
   }
 
   _buildSeabirds(bdir) {
-    const gullWhite = createInkMaterial({ washColor: 0xf4f0e4, lightColor: 0xffffff, inkColor: 0x3b3830, washOpacity: 0.78, tone: 0.96 });
-    const gullSlate = createInkMaterial({ washColor: 0x3c434a, lightColor: 0x626c75, inkColor: 0x101417, washOpacity: 0.90, tone: 0.38 });
-    const gullBlack = createInkMaterial({ washColor: 0x1a1e22, lightColor: 0x383f47, inkColor: 0x050708, washOpacity: 0.94, tone: 0.16 });
-    const gullBeak = createInkMaterial({ washColor: 0xe6b532, lightColor: 0xffe070, inkColor: 0x5c4208, washOpacity: 0.90, tone: 0.84 });
+    // Realistic, naturally lit Pacific Western Gulls with sculpted tapered aerodynamic wings
+    const gullWhite = new THREE.MeshLambertMaterial({ color: 0xf7f4eb });
+    const gullMantle = new THREE.MeshLambertMaterial({ color: 0x4b545e });
+    const gullTip = new THREE.MeshLambertMaterial({ color: 0x1e2329 });
+    const gullBeak = new THREE.MeshLambertMaterial({ color: 0xe6b032 });
 
-    const g = {
-      body: new THREE.SphereGeometry(0.24, 10, 8),
-      head: new THREE.SphereGeometry(0.115, 8, 8),
-      beak: new THREE.ConeGeometry(0.032, 0.16, 6),
-      tail: new THREE.BoxGeometry(0.16, 0.018, 0.24),
-      wingIn: new THREE.BoxGeometry(0.46, 0.036, 0.24),
-      wingMid: new THREE.BoxGeometry(0.40, 0.026, 0.18),
-      wingTip: new THREE.BoxGeometry(0.30, 0.018, 0.12),
-    };
+    const bodyGeo = new THREE.SphereGeometry(0.22, 14, 10);
+    const neckGeo = new THREE.SphereGeometry(0.11, 10, 8);
+    const headGeo = new THREE.SphereGeometry(0.095, 10, 8);
+    const beakGeo = new THREE.ConeGeometry(0.026, 0.16, 8);
+    const tailGeo = new THREE.CylinderGeometry(0.03, 0.15, 0.32, 6);
 
-    for (let b = 0; b < 10; b++) {
+    // Tapered, swept aerodynamic wing sections (inner arm, mid wing, swept primary tip)
+    const wingInGeo = createWingSectionGeo(0.46, 0.28, 0.23, 0.05, 0.032);
+    const wingMidGeo = createWingSectionGeo(0.44, 0.23, 0.16, 0.10, 0.022);
+    const wingTipGeo = createWingSectionGeo(0.34, 0.16, 0.04, 0.14, 0.014);
+
+    for (let b = 0; b < 12; b++) {
       const bird = new THREE.Group();
-      const body = new THREE.Mesh(g.body, gullWhite);
-      body.scale.set(0.68, 0.56, 1.55);
-      const head = new THREE.Mesh(g.head, gullWhite);
-      head.position.set(0, 0.095, -0.34);
-      const beak = new THREE.Mesh(g.beak, gullBeak);
+
+      const body = new THREE.Mesh(bodyGeo, gullWhite);
+      body.scale.set(0.62, 0.48, 1.75);
+      const neck = new THREE.Mesh(neckGeo, gullWhite);
+      neck.scale.set(0.75, 0.72, 1.25);
+      neck.position.set(0, 0.04, -0.32);
+      const head = new THREE.Mesh(headGeo, gullWhite);
+      head.scale.set(0.88, 0.85, 1.15);
+      head.position.set(0, 0.075, -0.43);
+      const beak = new THREE.Mesh(beakGeo, gullBeak);
       beak.rotation.x = -Math.PI * 0.5;
-      beak.position.set(0, 0.08, -0.49);
-      const tail = new THREE.Mesh(g.tail, gullWhite);
-      tail.position.set(0, 0.03, 0.40);
-      bird.add(body, head, beak, tail);
+      beak.position.set(0, 0.062, -0.57);
+
+      const tail = new THREE.Mesh(tailGeo, gullWhite);
+      tail.rotation.x = Math.PI * 0.5;
+      tail.scale.set(1.25, 1.0, 0.14);
+      tail.position.set(0, 0.015, 0.44);
+
+      bird.add(body, neck, head, beak, tail);
 
       const buildWing = (sign) => {
+        const root = new THREE.Group();
+        root.position.set(sign * 0.09, 0.04, -0.04);
+        if (sign < 0) root.scale.x = -1; // Clean mirror for left wing!
+
         const innerPivot = new THREE.Group();
-        innerPivot.position.set(sign * 0.12, 0.05, -0.05);
-        const inner = new THREE.Mesh(g.wingIn, gullSlate);
-        inner.position.set(sign * 0.23, 0, 0);
+        const inner = new THREE.Mesh(wingInGeo, gullMantle);
         innerPivot.add(inner);
 
         const midPivot = new THREE.Group();
-        midPivot.position.set(sign * 0.45, 0, 0.02);
-        const mid = new THREE.Mesh(g.wingMid, gullSlate);
-        mid.position.set(sign * 0.20, 0, 0.02);
+        midPivot.position.set(0.45, 0, 0.05);
+        const mid = new THREE.Mesh(wingMidGeo, gullMantle);
         midPivot.add(mid);
 
         const outerPivot = new THREE.Group();
-        outerPivot.position.set(sign * 0.39, 0, 0.03);
-        const outer = new THREE.Mesh(g.wingTip, gullBlack);
-        outer.position.set(sign * 0.15, 0, 0.04);
+        outerPivot.position.set(0.43, 0, 0.10);
+        const outer = new THREE.Mesh(wingTipGeo, gullTip);
         outerPivot.add(outer);
 
         midPivot.add(outerPivot);
         innerPivot.add(midPivot);
+        root.add(innerPivot);
+        bird.add(root);
         return { innerPivot, midPivot, outerPivot };
       };
 
       const leftW = buildWing(-1);
       const rightW = buildWing(1);
-      bird.add(leftW.innerPivot, rightW.innerPivot);
 
-      bird.scale.setScalar(0.92 + (b % 3) * 0.18);
+      bird.scale.setScalar(0.95 + (b % 3) * 0.18);
       this.worldRoot.add(bird);
 
       this._birds.push({
         group: bird,
         leftW,
         rightW,
-        centerX: (-10 + (b - 5) * 14) * bdir,
-        centerZ: 25 + b * 18,
-        radius: 22 + (b % 4) * 8.0,
-        altitude: 16.0 + (b % 4) * 4.5,
-        speed: 0.22 + (b % 3) * 0.05,
+        centerX: (-12 + (b - 6) * 15) * bdir,
+        centerZ: 22 + b * 17,
+        radius: 24 + (b % 4) * 8.5,
+        altitude: 14.5 + (b % 4) * 4.8,
+        speed: 0.21 + (b % 3) * 0.045,
         phase: b * 0.92,
         clockwise: b % 2 === 0 ? 1 : -1,
       });
@@ -412,27 +451,33 @@ export class CoastalEnvironment {
       const ang = timeSec * b.speed * b.clockwise + b.phase;
       const x = b.centerX + Math.cos(ang) * b.radius;
       const z = b.centerZ + Math.sin(ang) * b.radius;
-      const y = b.altitude + Math.sin(timeSec * 1.1 + b.phase) * 1.25;
+      const y = b.altitude + Math.sin(timeSec * 0.85 + b.phase) * 1.45;
       b.group.position.set(x, y, z);
 
       const dx = -Math.sin(ang) * b.clockwise;
       const dz = Math.cos(ang) * b.clockwise;
       b.group.rotation.order = 'YXZ';
       b.group.rotation.y = Math.atan2(-dx, -dz);
-      b.group.rotation.z = -0.22 * b.clockwise;
+      b.group.rotation.z = -0.26 * b.clockwise;
 
-      const glideCycle = Math.sin(timeSec * 0.48 + b.phase);
-      const flapAmp = glideCycle > -0.12 ? 0.36 : 0.05;
-      const innerF = Math.sin(timeSec * 4.4 + b.phase * 2.0) * flapAmp;
-      const midF = Math.sin(timeSec * 4.4 + b.phase * 2.0 - 0.65) * flapAmp * 1.1 - 0.08;
-      const outerF = Math.sin(timeSec * 4.4 + b.phase * 2.0 - 1.25) * flapAmp * 1.25 - 0.12;
+      // Natural ocean-soaring rhythm: long graceful dihedral glides punctuated by slow wingbeats
+      const glideWave = Math.sin(timeSec * 0.38 + b.phase);
+      const flapBlend = Math.max(0.0, Math.min(1.0, (glideWave - 0.15) * 2.2));
+      const beat = Math.sin(timeSec * 3.8 + b.phase * 2.0);
+      const beatMid = Math.sin(timeSec * 3.8 + b.phase * 2.0 - 0.65);
+      const beatOut = Math.sin(timeSec * 3.8 + b.phase * 2.0 - 1.25);
 
-      b.leftW.innerPivot.rotation.z = innerF;
-      b.rightW.innerPivot.rotation.z = -innerF;
-      b.leftW.midPivot.rotation.z = midF;
-      b.rightW.midPivot.rotation.z = -midF;
-      b.leftW.outerPivot.rotation.z = outerF;
-      b.rightW.outerPivot.rotation.z = -outerF;
+      const innerA = 0.08 + beat * 0.30 * flapBlend;
+      const midA = -0.10 + beatMid * 0.34 * flapBlend;
+      const outerA = -0.12 + beatOut * 0.38 * flapBlend;
+
+      // Both wings use local +X with mirrored root scale, so identical rotation.z is perfectly symmetric!
+      b.leftW.innerPivot.rotation.z = innerA;
+      b.rightW.innerPivot.rotation.z = innerA;
+      b.leftW.midPivot.rotation.z = midA;
+      b.rightW.midPivot.rotation.z = midA;
+      b.leftW.outerPivot.rotation.z = outerA;
+      b.rightW.outerPivot.rotation.z = outerA;
     }
   }
 }

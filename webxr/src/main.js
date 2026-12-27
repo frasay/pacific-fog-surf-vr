@@ -79,9 +79,17 @@ const btnWave = document.getElementById('btn-wave');
 const btnSong = document.getElementById('btn-song');
 const btnIntroSong = document.getElementById('btn-intro-song');
 const songLabel = document.getElementById('song-label');
+const songStatus = document.getElementById('song-status');
 const audioFileInput = document.getElementById('audio-file-input');
 const audioUrlInput = document.getElementById('audio-url-input');
 const btnAudioUrl = document.getElementById('btn-audio-url');
+
+coastalAudio.onSongStatus = (msg, isErr) => {
+  if (!songStatus) return;
+  songStatus.textContent = msg;
+  songStatus.style.color = isErr ? '#a62619' : '#1f6664';
+  if (isErr) settings.setSongTitle('Pacific Fog');
+};
 const btnSound = document.getElementById('btn-sound');
 const btnLineup = document.getElementById('btn-lineup');
 const btnMenu = document.getElementById('btn-menu');

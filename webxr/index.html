@@ -323,13 +323,16 @@
             <span class="audio-title" id="song-label">♪ Song: Pacific Fog</span>
             <div style="display:flex;gap:6px;">
               <button id="btn-intro-song" class="audio-mini-btn" type="button">Song: ON</button>
-              <label for="audio-file-input" class="audio-mini-btn">Upload Audio</label>
+              <label for="audio-file-input" class="audio-mini-btn">Upload .mp3/.wav</label>
               <input id="audio-file-input" type="file" accept="audio/*" style="display:none;" />
             </div>
           </div>
           <div class="audio-row">
-            <input id="audio-url-input" class="audio-url-input" type="url" placeholder="Or paste direct audio URL (.mp3 / .ogg / .wav)…" />
+            <input id="audio-url-input" class="audio-url-input" type="url" placeholder="Direct .mp3 / .wav / .ogg URL (not SoundCloud/Spotify)…" />
             <button id="btn-audio-url" class="audio-mini-btn" type="button">Link</button>
+          </div>
+          <div id="song-status" style="margin-top:5px;font-size:10.5px;color:#5c422c;">
+            Tip: Upload a local .mp3/.wav file from your device or paste a direct audio file link.
           </div>
         </div>
 
