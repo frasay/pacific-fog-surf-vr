@@ -172,6 +172,57 @@
     }
     .controls strong { color: #8f2612; }
     .controls ul { padding-left: 18px; margin-top: 4px; }
+    .audio-box {
+      text-align: left;
+      background: #efe3cb;
+      border: 2px solid #2b1d12;
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      font-size: 11.5px;
+      color: #2e2218;
+    }
+    .audio-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .audio-row + .audio-row {
+      margin-top: 7px;
+    }
+    .audio-title {
+      font-weight: 800;
+      color: #8f2612;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 240px;
+    }
+    .audio-mini-btn {
+      background: #fdf6e4;
+      color: #2b1d12;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 11px;
+      border: 1.5px solid #2b1d12;
+      border-radius: 5px;
+      padding: 5px 9px;
+      cursor: pointer;
+    }
+    .audio-mini-btn:hover { background: #e3d2b3; }
+    .audio-url-input {
+      flex: 1;
+      min-width: 140px;
+      background: #fdf9ee;
+      color: #2b1d12;
+      font-family: inherit;
+      font-size: 11px;
+      border: 1.5px solid #2b1d12;
+      border-radius: 5px;
+      padding: 5px 8px;
+    }
     #floating-bar {
       position: fixed;
       top: 14px;
@@ -257,7 +308,7 @@
           <div class="rule right"></div>
         </div>
         <p class="subtitle">
-          Big rolling Pacific swells up to 6.0m Mavericks scale, long open-face rides to the Lands End rocks, and sleepy late-night SF jazz in the fog.
+          Big rolling Pacific swells from 2.2m to a steep 15m Freak Wave, endless open-sea rides, and a laid-back coastal soundtrack.
         </p>
 
         <div id="vr-status" class="vr-status">Checking WebXR headset support…</div>
@@ -267,16 +318,31 @@
           <button id="btn-desktop" class="secondary">Play on Tablet / Desktop (2D)</button>
         </div>
 
+        <div class="audio-box">
+          <div class="audio-row">
+            <span class="audio-title" id="song-label">♪ Song: Pacific Fog</span>
+            <div style="display:flex;gap:6px;">
+              <button id="btn-intro-song" class="audio-mini-btn" type="button">Song: ON</button>
+              <label for="audio-file-input" class="audio-mini-btn">Upload Audio</label>
+              <input id="audio-file-input" type="file" accept="audio/*" style="display:none;" />
+            </div>
+          </div>
+          <div class="audio-row">
+            <input id="audio-url-input" class="audio-url-input" type="url" placeholder="Or paste direct audio URL (.mp3 / .ogg / .wav)…" />
+            <button id="btn-audio-url" class="audio-mini-btn" type="button">Link</button>
+          </div>
+        </div>
+
         <div class="controls">
           <strong>VR Controls (Any Dual-Controller Headset):</strong>
           <ul>
             <li><strong>Carve the Open Swell:</strong> Spread arms wide & tilt hands against the horizon.</li>
             <li><strong>Speed Control:</strong> Squeeze <strong>Left Trigger</strong> to tail-stall · Squeeze <strong>Right Trigger</strong> to trim & accelerate.</li>
-            <li><strong>A / X:</strong> Out the back · <strong>Left Stick Click:</strong> Settings (2.2m–6.0m Swell, Jazz Sax, Sound)</li>
+            <li><strong>A / X:</strong> Out the back · <strong>Left Stick Click:</strong> Settings (2.2m–15m Freak Wave, Song, Sound)</li>
           </ul>
           <div style="margin-top:7px;">
             <strong>Tablet:</strong> Drag bottom bar to carve · Drag screen to look<br/>
-            <strong>Desktop:</strong> <code>A/D</code> carve · <code>S/W</code> stall/trim · <code>1</code> swell size · <code>J</code> jazz · <code>N</code> sound · <code>R</code> out back · <code>M</code> menu
+            <strong>Desktop:</strong> <code>A/D</code> carve · <code>S/W</code> stall/trim · <code>1</code> swell size · <code>J</code> song · <code>N</code> sound · <code>R</code> out back · <code>M</code> menu
           </div>
         </div>
       </div>
@@ -286,7 +352,7 @@
   <div id="floating-bar">
     <button id="btn-reenter-vr" class="mini-btn" style="display:none;">Enter VR</button>
     <button id="btn-wave" class="mini-btn">Swell: Ocean Beach (3.4m)</button>
-    <button id="btn-jazz" class="mini-btn">Jazz: ON</button>
+    <button id="btn-song" class="mini-btn">Song: ON</button>
     <button id="btn-sound" class="mini-btn">Sound: ON</button>
     <button id="btn-lineup" class="mini-btn">Out Back (R)</button>
     <button id="btn-menu" class="mini-btn">Settings (M)</button>

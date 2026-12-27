@@ -43,7 +43,7 @@ scene.add(xrRig.originGroup);
 
 // Wire feedback hooks
 supBoard.onWaveCaught = () => {
-  boardHud.showToast('BIG PACIFIC SWELL! CARVE ALL THE WAY TO THE ROCKS ->', 2.6);
+  boardHud.showToast('BIG PACIFIC SWELL! CARVE THE OPEN SEA ->', 2.4);
   xrRig.pulseBothHaptics(0.42, 90);
   coastalAudio.triggerSplash(0.75);
   trackEvent('wave_caught', {
@@ -53,13 +53,8 @@ supBoard.onWaveCaught = () => {
   });
 };
 supBoard.onWipedOut = (reason = 'wave') => {
-  if (reason === 'rock') {
-    boardHud.showToast('MADE IT TO THE LANDS END ROCKS! HEADING OUT BACK...', 2.2);
-    xrRig.pulseBothHaptics(0.95, 220);
-  } else {
-    boardHud.showToast('WIPEOUT — HEADING OUT THE BACK...', 1.8);
-    xrRig.pulseBothHaptics(0.75, 180);
-  }
+  boardHud.showToast('WIPEOUT — HEADING OUT THE BACK...', 1.8);
+  xrRig.pulseBothHaptics(0.75, 180);
   coastalAudio.triggerSplash(1.0);
   trackEvent('wipeout', {
     reason,
@@ -73,7 +68,7 @@ supBoard.onReset = () => {
 
 boardHud.showToast('PACIFIC FOG · SPREAD ARMS TO CARVE · TRIGGERS STALL/TRIM', 4.0);
 
-// --- Landing Overlay, Jazz/Sound Toggles & WebXR Session Management ---
+// --- Landing Overlay, Song/Custom Audio & WebXR Session Management ---
 const overlay = document.getElementById('overlay');
 const vrStatus = document.getElementById('vr-status');
 const btnEnterVr = document.getElementById('btn-enter-vr');
@@ -81,7 +76,12 @@ const btnDesktop = document.getElementById('btn-desktop');
 const floatingBar = document.getElementById('floating-bar');
 const btnReenterVr = document.getElementById('btn-reenter-vr');
 const btnWave = document.getElementById('btn-wave');
-const btnJazz = document.getElementById('btn-jazz');
+const btnSong = document.getElementById('btn-song');
+const btnIntroSong = document.getElementById('btn-intro-song');
+const songLabel = document.getElementById('song-label');
+const audioFileInput = document.getElementById('audio-file-input');
+const audioUrlInput = document.getElementById('audio-url-input');
+const btnAudioUrl = document.getElementById('btn-audio-url');
 const btnSound = document.getElementById('btn-sound');
 const btnLineup = document.getElementById('btn-lineup');
 const btnMenu = document.getElementById('btn-menu');
@@ -92,17 +92,50 @@ const isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
 
 function syncUIWithSettings() {
   coastalAudio.setEnabled(settings.soundEnabled);
-  coastalAudio.setJazzEnabled(settings.jazzEnabled);
+  coastalAudio.setSongEnabled(settings.songEnabled);
   if (btnSound) btnSound.textContent = settings.soundEnabled ? 'Sound: ON' : 'Sound: OFF';
-  if (btnJazz) btnJazz.textContent = settings.jazzEnabled ? 'Jazz: ON' : 'Jazz: OFF';
+  const songBtnText = settings.songEnabled ? 'Song: ON' : 'Song: OFF';
+  if (btnSong) btnSong.textContent = songBtnText;
+  if (btnIntroSong) btnIntroSong.textContent = songBtnText;
+  if (songLabel) songLabel.textContent = `♪ Song: ${settings.songTitle}`;
   if (btnWave) btnWave.textContent = `Swell: ${settings.getWavePresetName()}`;
 }
 settings.onChange(syncUIWithSettings);
 syncUIWithSettings();
 
 if (btnWave) btnWave.addEventListener('click', () => settings.cycleWavePreset());
-if (btnJazz) btnJazz.addEventListener('click', () => settings.toggleJazz());
+if (btnSong) btnSong.addEventListener('click', () => settings.toggleSong());
+if (btnIntroSong) btnIntroSong.addEventListener('click', () => settings.toggleSong());
 if (btnSound) btnSound.addEventListener('click', () => settings.toggleSound());
+
+if (audioFileInput) {
+  audioFileInput.addEventListener('change', (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const title = coastalAudio.loadCustomFile(file);
+    if (title) {
+      settings.songEnabled = true;
+      settings.setSongTitle(title);
+    }
+  });
+}
+
+if (btnAudioUrl && audioUrlInput) {
+  const applyUrl = () => {
+    const url = audioUrlInput.value.trim();
+    if (!url) return;
+    const title = coastalAudio.loadCustomUrl(url);
+    if (title) {
+      settings.songEnabled = true;
+      settings.setSongTitle(title);
+      audioUrlInput.value = '';
+    }
+  };
+  btnAudioUrl.addEventListener('click', applyUrl);
+  audioUrlInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') applyUrl();
+  });
+}
 
 function updateCarveFromClientX(clientX) {
   if (!carvePad || !carveKnob) return;

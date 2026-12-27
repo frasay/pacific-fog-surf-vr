@@ -369,7 +369,7 @@ export class SupBoard {
     const speedFactor = clamp(this.velocity.length() / 7.5, 0.15, 1.0);
     // Tail stall lifts the nose cleanly; front-foot trim flattens it down onto the face
     const weightShiftPitch = (this.stallInput * 0.16 - this.trimInput * 0.07) * speedFactor;
-    const targetPitch = clamp(Math.atan2(hNose - hTail, 2.0 * halfL) + weightShiftPitch, -0.58, 0.62);
+    const targetPitch = clamp(Math.atan2(hNose - hTail, 2.0 * halfL) + weightShiftPitch, -0.78, 0.72);
     const targetRollWave = Math.atan2(hLeft - hRight, 2.0 * halfW);
     const carveBank = -this.armCarveInput * speedFactor * 0.36;
     const targetRoll = clamp(targetRollWave + carveBank, -0.62, 0.62);

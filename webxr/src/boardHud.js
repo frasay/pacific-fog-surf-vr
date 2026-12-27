@@ -116,7 +116,7 @@ export class BoardHud {
       case 1: this.settings.toggleBreakDirection(); break;
       case 2: this.settings.cycleCarveSensitivity(); break;
       case 3: this.settings.cycleHorizonTilt(); break;
-      case 4: this.settings.toggleJazz(); break;
+      case 4: this.settings.toggleSong(); break;
       case 5: this.settings.toggleSound(); break;
       case 6: this.toggleMenu(); break;
     }
@@ -143,7 +143,8 @@ export class BoardHud {
     const breakStr = this.settings.breakDirection > 0 ? 'Right-Hander' : 'Left-Hander';
     const carveStr = `${Math.round(this.settings.carveSensitivity * 100)}%`;
     const tiltStr = this.settings.horizonTiltFactor < 0.05 ? 'Locked 0% (Comfort)' : `${Math.round(this.settings.horizonTiltFactor * 100)}%`;
-    const jazzStr = this.settings.jazzEnabled ? 'ON (Sleepy Sax)' : 'OFF';
+    const shortSong = this.settings.songTitle.length > 14 ? `${this.settings.songTitle.slice(0, 13)}…` : this.settings.songTitle;
+    const songStr = this.settings.songEnabled ? `ON (${shortSong})` : 'OFF';
     const soundStr = this.settings.soundEnabled ? 'ON' : 'OFF (Muted)';
 
     const rows = [
@@ -151,7 +152,7 @@ export class BoardHud {
       `Reef Peel:      ${breakStr}`,
       `Arm Carve Sens: ${carveStr}`,
       `Horizon Tilt:   ${tiltStr}`,
-      `SF Jazz Sax:    ${jazzStr}`,
+      `Beach Song:     ${songStr}`,
       `Master Sound:   ${soundStr}`,
       'Close Menu',
     ];
@@ -174,7 +175,7 @@ export class BoardHud {
     ctx.textAlign = 'center';
     ctx.font = '15px monospace';
     ctx.fillStyle = '#5c422c';
-    ctx.fillText('Stick: Select | A/X: Change | Keys: 1 Swell, J Jazz, N Sound', 330, 384);
+    ctx.fillText('Stick: Select | A/X: Change | Keys: 1 Swell, J Song, N Sound', 330, 384);
     this._menuTex.needsUpdate = true;
   }
 
@@ -243,7 +244,7 @@ export class BoardHud {
 
     ctx.font = '15px monospace';
     ctx.fillStyle = '#6b4f35';
-    ctx.fillText(`${this.settings.getWavePresetName()} | Jazz: ${this.settings.jazzEnabled ? 'ON' : 'OFF'}`, 256, 162);
+    ctx.fillText(`${this.settings.getWavePresetName()} | Song: ${this.settings.songEnabled ? 'ON' : 'OFF'}`, 256, 162);
     this._hudTex.needsUpdate = true;
   }
 

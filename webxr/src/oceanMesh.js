@@ -5,6 +5,7 @@ const OCEAN_VERTEX_SHADER = /* glsl */ `
 uniform float u_time;
 uniform float u_break_dir;
 uniform float u_base_height;
+uniform float u_steepness;
 uniform float u_wave_speed;
 uniform float u_set_period;
 uniform float u_wave_spacing;
@@ -28,7 +29,8 @@ struct OceanEval {
 
 OceanEval evaluate_ocean_3d(float world_x, float world_z, float t) {
   float bx = world_x * u_break_dir;
-  float size_stretch = clamp(u_base_height / 3.2, 0.82, 1.55);
+  float steep = max(u_steepness, 0.8);
+  float size_stretch = clamp(u_base_height / 3.2, 0.82, 2.35);
 
   float ph1 = world_z * 0.095 + bx * 0.022 - t * 0.88;
   float ph2 = world_z * 0.175 - bx * 0.078 - t * 1.28;
@@ -46,12 +48,12 @@ OceanEval evaluate_ocean_3d(float world_x, float world_z, float t) {
     float local_z_crest = z_crest - wrap_offset;
     float u = world_z - local_z_crest;
 
-    if (u < -48.0 || u > 38.0) {
+    if (u < -72.0 || u > 62.0) {
       continue;
     }
 
     float entry_env = smoothstep(u_z_spawn + 6.0, u_z_spawn + 28.0, z_crest);
-    float exit_env = 1.0 - smoothstep(u_z_fade_out - 28.0, u_z_fade_out, z_crest);
+    float exit_env = 1.0 - smoothstep(u_z_fade_out - 34.0, u_z_fade_out, z_crest);
     float life_env = entry_env * exit_env;
     if (life_env <= 0.001) {
       continue;
@@ -70,33 +72,29 @@ OceanEval evaluate_ocean_3d(float world_x, float world_z, float t) {
     line_amp = mix(line_amp, 0.85, crest_spill * 0.62);
     float wave_amp = u_base_height * mix(0.56, 1.0, shoal) * line_amp * life_env;
 
-    float w_front = mix(10.4, 7.5, shoal) * size_stretch;
-    w_front = mix(w_front, 7.0 * size_stretch, pocket * 0.50);
+    float w_front = (mix(10.4, 7.5, shoal) * size_stretch) / steep;
+    w_front = mix(w_front, (7.0 * size_stretch) / steep, pocket * 0.50);
     float w_back = 16.0 * size_stretch;
     float width = mix(w_back, w_front, smoothstep(-3.8, 3.8, u));
 
     float crest_bell = exp(-pow(u / width, 2.0));
-    float trough = -0.18 * shoal * exp(-pow((u - 1.55 * w_front) / (1.0 * w_front), 2.0));
-    float peak_lift = 0.08 * pocket * exp(-pow((u - 0.30 * size_stretch) / (2.8 * size_stretch), 2.0));
+    float trough_depth = 0.18 * clamp(steep, 1.0, 1.45);
+    float trough = -trough_depth * shoal * exp(-pow((u - 1.50 * w_front) / (0.98 * w_front), 2.0));
+    float peak_lift = (0.08 * steep) * pocket * exp(-pow((u - 0.28 * size_stretch) / (2.5 * size_stretch / steep), 2.0));
 
     h += wave_amp * (crest_bell + trough + peak_lift);
-    // Gentle open-ocean rolling swell forward pitch (no tubing/barrelling)
-    dz_total += crest_bell * shoal * life_env * 0.58 * (wave_amp / 3.0);
+    // Stronger forward crest pitch on steeper mega waves while staying open & rideable
+    dz_total += crest_bell * shoal * life_env * 0.65 * steep * clamp(wave_amp / 3.2, 0.5, 3.4);
 
-    float top_third_band = exp(-pow((u - 0.45 * size_stretch) / (1.55 * size_stretch), 2.0));
+    float foam_width = (1.55 * size_stretch) / sqrt(steep);
+    float top_third_band = exp(-pow((u - 0.45 * size_stretch / steep) / foam_width, 2.0));
     float spill_foam = smoothstep(-6.0, 2.5, p) * (1.0 - smoothstep(14.0, 40.0, p)) * top_third_band * shoal * 0.82;
-    float trail_lace = crest_spill * exp(-pow((u - 1.15 * size_stretch) / (2.05 * size_stretch), 2.0)) * 0.44;
+    float trail_lace = crest_spill * exp(-pow((u - 1.15 * size_stretch / steep) / (foam_width * 1.3), 2.0)) * 0.44;
     foam = max(foam, max(spill_foam, trail_lace) * life_env);
 
     float on_front_face = smoothstep(-1.2, 2.0, u) * (1.0 - smoothstep(w_front * 1.15, w_front * 1.95, u));
     float clean_face = (1.0 - crest_spill * 0.14) * on_front_face * shoal * life_env * line_amp;
     face_energy = max(face_energy, clean_face);
-  }
-
-  float rock_shore = smoothstep(176.0, 198.0, world_z);
-  if (rock_shore > 0.01) {
-    float surge = 0.55 + 0.45 * sin(t * 1.8 + world_x * 0.08);
-    foam = max(foam, rock_shore * surge * 0.85);
   }
 
   OceanEval out_eval;
@@ -135,6 +133,7 @@ precision highp float;
 
 uniform float u_time;
 uniform float u_break_dir;
+uniform float u_base_height;
 uniform vec3 u_sun_dir;
 uniform vec3 u_sun_color;
 uniform vec3 u_deep_color;
@@ -189,32 +188,25 @@ void main() {
   float fresnel = pow(1.0 - clamp(dot(N_rip, V), 0.0, 1.0), 3.2);
   float spec_broad = pow(clamp(dot(N_rip, H), 0.0, 1.0), 22.0);
   float spec_sharp = pow(clamp(dot(N_rip, H), 0.0, 1.0), 96.0);
-  float height_grad = clamp((v_wave_height + 0.65) / 4.2, 0.0, 1.0);
+  float height_grad = clamp((v_wave_height + 0.65) / max(u_base_height * 1.1, 3.2), 0.0, 1.0);
 
   vec3 water_col = mix(u_deep_color, u_mid_color, smoothstep(0.06, 0.72, height_grad));
 
-  // Sunlit Pacific jade-amber subsurface translucency on the upper open wall
   float sss = clamp(v_face_energy * smoothstep(0.18, 0.95, height_grad), 0.0, 1.0);
   water_col = mix(water_col, u_jade_color, sss * 0.72);
   water_col *= (0.76 + 0.38 * ndotl + (ripple - 0.5) * 0.16);
-
-  // Warm 70s golden-smog sky sheen
   water_col = mix(water_col, u_sky_reflect_color, fresnel * 0.48);
 
-  // Subtle drawn-up face lines & painterly ink contours
   float draw_lines = smoothstep(0.58, 0.78, n_draw) * v_face_energy * 0.18;
-  float contour_phase = v_wave_height * 4.2 + (n1 - 0.5) * 0.45;
+  float contour_phase = v_wave_height * 3.8 + (n1 - 0.5) * 0.45;
   float contour_f = abs(fract(contour_phase) - 0.5);
   float slope_mag = length(N.xz);
   float contour_line = (1.0 - smoothstep(0.02, 0.06, contour_f)) * smoothstep(0.08, 0.28, slope_mag) * 0.28;
 
   vec3 deep_ink = u_deep_color * 0.36;
   vec3 col = mix(water_col, deep_ink, clamp(max(contour_line, draw_lines), 0.0, 0.52));
-
-  // Warm late-afternoon Pacific sun glitter
   col += u_sun_color * (spec_broad * 0.24 + spec_sharp * 0.85);
 
-  // Light top-down peeling foam & lacy whitewater
   float foam_pat = n1 * 0.42 + n2 * 0.34 + n3 * 0.24;
   float foam_val = v_foam + (foam_pat - 0.5) * 0.42;
 
@@ -231,7 +223,6 @@ void main() {
   vec3 foam_lit = mix(vec3(0.92, 0.93, 0.90), vec3(0.99, 0.95, 0.89), 0.45 + 0.55 * ndotl);
   col = mix(col, foam_lit, total_foam);
 
-  // Warm smoggy Pacific horizon haze melting seamlessly into the layered SF matte painting
   float dist = length(v_world_pos.xz - cameraPosition.xz);
   float haze = smoothstep(130.0, 275.0, dist);
   col = mix(col, u_haze_color, haze * 0.88);
@@ -253,6 +244,7 @@ export class OceanMesh {
       u_time: { value: 0.0 },
       u_break_dir: { value: 1.0 },
       u_base_height: { value: 3.42 },
+      u_steepness: { value: 1.0 },
       u_wave_speed: { value: 5.6 },
       u_set_period: { value: 64.0 },
       u_wave_spacing: { value: 12.8 },
@@ -261,7 +253,6 @@ export class OceanMesh {
       u_reef_origin: { value: new THREE.Vector2(22.0, -14.0) },
       u_reef_slope: { value: 0.74 },
       u_swell_amps: { value: new THREE.Vector2(0.34, 0.18) },
-      // 1970s San Francisco Pacific Ocean palette (warm 35mm amber-smog + deep kelp-teal)
       u_sun_dir: { value: new THREE.Vector3(0.55, 0.34, 0.76).normalize() },
       u_sun_color: { value: new THREE.Color(0xffe6c2) },
       u_deep_color: { value: new THREE.Color(0x0c2c3e) },
@@ -362,7 +353,6 @@ export class OceanMesh {
       s.life += delta * 1.15;
       if (s.life >= 1.0 && peelPts.length > 0) {
         const pt = peelPts[i % peelPts.length];
-        // Light offshore wind feathering mist off the peeling crest
         s.pos.set(
           pt.x + (Math.random() - 0.5) * 5.2,
           pt.y + 0.25 + Math.random() * 0.55,

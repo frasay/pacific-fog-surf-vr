@@ -1,22 +1,24 @@
-// Shared settings, wave size presets (up to 6.0m Mavericks), sound & jazz toggles, and surf telemetry.
+// Shared settings, wave size presets (up to 15m steep Freak Wave), sound & song toggles, and surf telemetry.
 
 export const WAVE_PRESETS = [
-  { name: 'Coastal Cruise (2.2m)', scale: 0.78 },
-  { name: 'Ocean Beach (3.4m)', scale: 1.20 },
-  { name: 'Outer Bar (4.6m)', scale: 1.62 },
-  { name: 'Mavericks (6.0m)', scale: 2.11 },
+  { name: 'Coastal Cruise (2.2m)', scale: 0.78, steepness: 1.0 },
+  { name: 'Ocean Beach (3.4m)', scale: 1.20, steepness: 1.0 },
+  { name: 'Outer Bar (4.6m)', scale: 1.62, steepness: 1.06 },
+  { name: 'Mavericks (6.0m)', scale: 2.11, steepness: 1.14 },
+  { name: 'Freak Wave (15m)', scale: 5.26, steepness: 1.68 },
 ];
 
 export class GameSettings {
   constructor() {
-    this.wavePresetIndex = 1; // Ocean Beach (3.4m) default; step up to 6.0m Mavericks!
+    this.wavePresetIndex = 1; // Ocean Beach (3.4m) default; step up to 6.0m Mavericks or 15m Freak Wave!
     // +1.0 = Right-hander (peels to surfer's right, -X when facing shore +Z)
     this.breakDirection = 1.0;
     this.carveSensitivity = 1.0;
     this.horizonTiltFactor = 0.0;
     this.hapticsEnabled = true;
     this.soundEnabled = true;
-    this.jazzEnabled = true;
+    this.songEnabled = true;
+    this.songTitle = 'Pacific Fog';
 
     // Live session telemetry
     this.rideState = 'OUT BACK';
@@ -50,8 +52,11 @@ export class GameSettings {
     return WAVE_PRESETS[this.wavePresetIndex].scale;
   }
 
+  getWaveSteepness() {
+    return WAVE_PRESETS[this.wavePresetIndex].steepness;
+  }
+
   getBarrelIntensity() {
-    // Pacific Fog is big open-ocean rolling swell with light top-down peeling foam (no barrels)
     return 0.0;
   }
 
@@ -88,8 +93,13 @@ export class GameSettings {
     this._emitChange();
   }
 
-  toggleJazz() {
-    this.jazzEnabled = !this.jazzEnabled;
+  toggleSong() {
+    this.songEnabled = !this.songEnabled;
+    this._emitChange();
+  }
+
+  setSongTitle(title) {
+    this.songTitle = title || 'Pacific Fog';
     this._emitChange();
   }
 

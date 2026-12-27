@@ -117,12 +117,14 @@ export class XRSupRig {
 
   _setupDesktopInput() {
     window.addEventListener('keydown', (e) => {
+      const tag = e.target && e.target.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       this.keys[e.code] = true;
       if (e.repeat) return;
       if (e.code === 'KeyR' && this.supBoard) this.supBoard.resetToLineup();
       else if (e.code === 'KeyM' && this.boardHud) this.boardHud.toggleMenu();
       else if (e.code === 'KeyN' && this.settings) this.settings.toggleSound();
-      else if (e.code === 'KeyJ' && this.settings) this.settings.toggleJazz();
+      else if (e.code === 'KeyJ' && this.settings) this.settings.toggleSong();
       else if (this.settings) {
         if (e.code === 'Digit1') this.settings.cycleWavePreset();
         else if (e.code === 'Digit2') this.settings.toggleBreakDirection();

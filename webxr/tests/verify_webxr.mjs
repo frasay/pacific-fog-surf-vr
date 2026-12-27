@@ -69,32 +69,21 @@ assert.ok(stallSpd < neutralSpd - 2.0, `Tail stall must shed >2 m/s (stall=${sta
 assert.ok(trimSpd > neutralSpd + 1.2, `Front-foot trim must add >1.2 m/s (trim=${trimSpd.toFixed(2)}, neutral=${neutralSpd.toFixed(2)})`);
 console.log(`[PASS] Trigger stall (${stallSpd.toFixed(2)} m/s) / neutral (${neutralSpd.toFixed(2)} m/s) / trim (${trimSpd.toFixed(2)} m/s) verified`);
 
-// 5. Verify 6.0m Mavericks wave preset scales smoothly up to ~6m
+// 5. Verify 6.0m Mavericks & steep 15m Freak Wave presets
 settings.wavePresetIndex = 3; // Mavericks (6.0m)
 assert.equal(settings.getWavePresetName(), 'Mavericks (6.0m)');
 const mavHeight = wf.baseWaveHeight * wf.heightScale;
 assert.ok(mavHeight >= 5.9 && mavHeight <= 6.2, `Expected Mavericks height ~6.0m (got ${mavHeight.toFixed(2)}m)`);
-console.log(`[PASS] Mavericks (6.0m) swell preset verified (${mavHeight.toFixed(2)}m)`);
+const mavPt = wf.getActivePeelPoints(22.0)[0];
+const mavSlope = Math.abs(wf.sampleFull(mavPt.x - 4.0 * settings.breakDirection, mavPt.z + 4.0, 22.0).normal.z);
 
-// 6. Verify inside Lands End rock collision triggers wipeout('rock') & returns out the back
-let wipeoutReason = null;
-let didResetOutBack = false;
-board.coastalEnv = { rockColliders: [{ x: -8, z: 200, r: 11.0, isSeaStack: true }] };
-board.onWipedOut = (reason) => { wipeoutReason = reason; };
-board.onReset = () => { didResetOutBack = true; };
-board.resetToLineup();
-didResetOutBack = false;
-board.isWaitingOutBack = false;
-board.position.set(-8, 0.0, 192.0);
-board.velocity.set(0.0, 0.0, 7.0);
-board.step(DT);
-assert.equal(board.isWipedOut, true, 'Contacting inside Lands End rocks must trigger wipeout');
-assert.equal(wipeoutReason, 'rock');
-for (let i = 0; i < 140; i++) {
-  wf.step(DT);
-  board.step(DT);
-}
-assert.equal(didResetOutBack, true, 'Rock wipeout must return surfer out the back');
-console.log('[PASS] Inside Lands End rock collision -> out-the-back reset verified');
+settings.wavePresetIndex = 4; // Freak Wave (15m)
+assert.equal(settings.getWavePresetName(), 'Freak Wave (15m)');
+const freakHeight = wf.baseWaveHeight * wf.heightScale;
+assert.ok(freakHeight >= 14.8 && freakHeight <= 15.2, `Expected Freak Wave height ~15.0m (got ${freakHeight.toFixed(2)}m)`);
+const freakPt = wf.getActivePeelPoints(22.0)[0];
+const freakSlope = Math.abs(wf.sampleFull(freakPt.x - 4.0 * settings.breakDirection, freakPt.z + 5.0, 22.0).normal.z);
+assert.ok(freakSlope > mavSlope, `Freak Wave (15m) must be steeper than Mavericks (freak=${freakSlope.toFixed(3)}, mav=${mavSlope.toFixed(3)})`);
+console.log(`[PASS] Mavericks (${mavHeight.toFixed(2)}m) & steep Freak Wave (${freakHeight.toFixed(2)}m, slope=${freakSlope.toFixed(3)} > ${mavSlope.toFixed(3)}) verified`);
 
 console.log('=== ALL PACIFIC FOG SURF VR PHYSICS TESTS PASSED ===');

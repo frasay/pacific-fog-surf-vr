@@ -22,10 +22,10 @@ function posMod(a, m) {
 
 /**
  * Pacific Fog — Long-Period San Francisco Outer-Reef Groundswell Simulation:
- * - Big rolling Pacific swells (2.2m up to 6.0m Mavericks scale) hitting an outer reef/sandbar.
- * - 2.5x longer ride all the way from the outer reef lineup (z = -16m) down to the Lands End rocks (z = +185m).
- * - Light top-down peeling foam strictly along the upper ~1/3 of the crest so >= 2/3 of the sweeping
- *   open face stays glassy and rideable (no tubing/barrelling).
+ * - Rolling Pacific swells from 2.2m up to a steep 15m Freak Wave!
+ * - 2.5x longer ride that smoothly dies out into calm open sea (pure player & the sea).
+ * - Light top-down peeling foam strictly along the upper ~1/3 of the crest so >= 2/3 of the
+ *   sweeping open face stays glassy and rideable.
  * - Mirrors oceanMesh.js GLSL vertex shader bit-for-bit for exact CPU/GPU parity.
  */
 export class WaveField {
@@ -62,6 +62,10 @@ export class WaveField {
     return this.settings ? this.settings.getWaveHeightScale() : 1.20;
   }
 
+  get steepness() {
+    return this.settings && this.settings.getWaveSteepness ? this.settings.getWaveSteepness() : 1.0;
+  }
+
   bindUniforms(uniforms) {
     this._uniforms = uniforms;
     this.pushUniforms();
@@ -72,6 +76,7 @@ export class WaveField {
     this._uniforms.u_time.value = this.simTime;
     this._uniforms.u_break_dir.value = this.breakDirection;
     this._uniforms.u_base_height.value = this.baseWaveHeight * this.heightScale;
+    this._uniforms.u_steepness.value = this.steepness;
     this._uniforms.u_wave_speed.value = this.waveSpeed;
     this._uniforms.u_set_period.value = this.setPeriod;
     this._uniforms.u_wave_spacing.value = this.waveSpacing;
@@ -99,8 +104,9 @@ export class WaveField {
     const bdir = this.breakDirection;
     const bx = worldX * bdir;
     const effHeight = this.baseWaveHeight * this.heightScale;
-    // Scale wavelength & face width smoothly up with wave height so 6.0m Mavericks feels colossal & smooth!
-    const sizeStretch = clamp(effHeight / 3.2, 0.82, 1.55);
+    const steep = this.steepness;
+    // Scale wavelength & face width smoothly up with wave height (up to 15m Freak Wave!)
+    const sizeStretch = clamp(effHeight / 3.2, 0.82, 2.35);
 
     const ph1 = worldZ * 0.095 + bx * 0.022 - t * 0.88;
     const ph2 = worldZ * 0.175 - bx * 0.078 - t * 1.28;
@@ -117,14 +123,14 @@ export class WaveField {
       const localZCrest = zCrest - wrapOffset;
       const u = worldZ - localZCrest;
 
-      if (u < -48.0 || u > 38.0) continue;
+      if (u < -72.0 || u > 62.0) continue;
 
       const entryEnv = smoothstep(this.zSpawn + 6.0, this.zSpawn + 28.0, zCrest);
-      const exitEnv = 1.0 - smoothstep(this.zFadeOut - 28.0, this.zFadeOut, zCrest);
+      const exitEnv = 1.0 - smoothstep(this.zFadeOut - 34.0, this.zFadeOut, zCrest);
       const lifeEnv = entryEnv * exitEnv;
       if (lifeEnv <= 0.001) continue;
 
-      // Broad Pacific outer-reef/sandbar peel running 2.5x further all the way to the Lands End rocks
+      // Broad Pacific outer-reef peel that gently dies out into calm open sea
       const bxPeel = (this.reefOriginX - 6.0) - (zCrest - this.reefOriginZ) / this.reefSlope;
       const shoal = smoothstep(-40.0, 14.0, zCrest - this.reefOriginZ);
 
@@ -135,39 +141,33 @@ export class WaveField {
 
       let lineAmp = lerp(0.56, 1.0, shoulderEnv);
       lineAmp += 0.14 * pocket;
-      // Retain tall, sweeping open wall even behind the lightly peeling peak
       lineAmp = lerp(lineAmp, 0.85, crestSpill * 0.62);
       const waveAmp = effHeight * lerp(0.56, 1.0, shoal) * lineAmp * lifeEnv;
 
-      // Sweeping open-ocean front face scales cleanly with wave size so >= 2/3 is always glassy & rideable
-      let wFront = lerp(10.4, 7.5, shoal) * sizeStretch;
-      wFront = lerp(wFront, 7.0 * sizeStretch, pocket * 0.50);
+      // Higher steepness tightens front face width so 15m Freak Wave is dramatically steeper!
+      let wFront = (lerp(10.4, 7.5, shoal) * sizeStretch) / steep;
+      wFront = lerp(wFront, (7.0 * sizeStretch) / steep, pocket * 0.50);
       const wBack = 16.0 * sizeStretch;
       const width = lerp(wBack, wFront, smoothstep(-3.8, 3.8, u));
 
       const crestBell = Math.exp(-Math.pow(u / width, 2.0));
-      const trough = -0.18 * shoal * Math.exp(-Math.pow((u - 1.55 * wFront) / (1.0 * wFront), 2.0));
-      const peakLift = 0.08 * pocket * Math.exp(-Math.pow((u - 0.30 * sizeStretch) / (2.8 * sizeStretch), 2.0));
+      const troughDepth = 0.18 * clamp(steep, 1.0, 1.45);
+      const trough = -troughDepth * shoal * Math.exp(-Math.pow((u - 1.50 * wFront) / (0.98 * wFront), 2.0));
+      const peakLift = (0.08 * steep) * pocket * Math.exp(-Math.pow((u - 0.28 * sizeStretch) / (2.5 * sizeStretch / steep), 2.0));
 
       h += waveAmp * (crestBell + trough + peakLift);
 
       // Light top-down spilling foam strictly along the upper ~1/3 of the crest;
       // lower 2/3+ of the face stays 100% clean Pacific emerald-slate wall!
-      const topThirdBand = Math.exp(-Math.pow((u - 0.45 * sizeStretch) / (1.55 * sizeStretch), 2.0));
+      const foamWidth = (1.55 * sizeStretch) / Math.sqrt(steep);
+      const topThirdBand = Math.exp(-Math.pow((u - 0.45 * sizeStretch / steep) / foamWidth, 2.0));
       const spillFoam = smoothstep(-6.0, 2.5, p) * (1.0 - smoothstep(14.0, 40.0, p)) * topThirdBand * shoal * 0.82;
-      const trailLace = crestSpill * Math.exp(-Math.pow((u - 1.15 * sizeStretch) / (2.05 * sizeStretch), 2.0)) * 0.44;
+      const trailLace = crestSpill * Math.exp(-Math.pow((u - 1.15 * sizeStretch / steep) / (foamWidth * 1.3), 2.0)) * 0.44;
       foam = Math.max(foam, Math.max(spillFoam, trailLace) * lifeEnv);
 
       const onFrontFace = smoothstep(-1.2, 2.0, u) * (1.0 - smoothstep(wFront * 1.15, wFront * 1.95, u));
       const cleanFace = (1.0 - crestSpill * 0.14) * onFrontFace * shoal * lifeEnv * lineAmp;
       faceEnergy = Math.max(faceEnergy, cleanFace);
-    }
-
-    // Subtle whitewater surge where swells finally meet the inside Lands End shoreline rocks (z > 180m)
-    const rockShore = smoothstep(176.0, 198.0, worldZ);
-    if (rockShore > 0.01) {
-      const surge = 0.55 + 0.45 * Math.sin(t * 1.8 + worldX * 0.08);
-      foam = Math.max(foam, rockShore * surge * 0.85);
     }
 
     return { height: h, foam: clamp(foam, 0.0, 1.0), faceEnergy: clamp(faceEnergy, 0.0, 1.0) };
@@ -189,7 +189,7 @@ export class WaveField {
     const dhDz = (hzp - hzm) / (2.0 * eps);
     const normal = new THREE.Vector3(-dhDx, 1.0, -dhDz).normalize();
 
-    const shorePush = center.foam * 2.8 + center.faceEnergy * 1.9 + Math.max(center.height, 0.0) * 0.48;
+    const shorePush = center.foam * 2.8 + center.faceEnergy * 1.9 + Math.max(center.height, 0.0) * 0.42;
     const lateralPeelFlow = -this.breakDirection * center.faceEnergy * 0.90;
     const waterVelocity = new THREE.Vector3(lateralPeelFlow, 0.0, shorePush);
 
@@ -207,7 +207,7 @@ export class WaveField {
     for (let i = 0; i < NUM_SET_WAVES; i++) {
       const age = posMod(t - i * this.waveSpacing, this.setPeriod);
       const zCrest = this.zSpawn + age * this.waveSpeed;
-      if (zCrest < this.reefOriginZ - 8.0 || zCrest > this.zFadeOut - 14.0) continue;
+      if (zCrest < this.reefOriginZ - 8.0 || zCrest > this.zFadeOut - 18.0) continue;
       const bxPeel = (this.reefOriginX - 6.0) - (zCrest - this.reefOriginZ) / this.reefSlope;
       const wx = bxPeel * this.breakDirection;
       const wy = this.sampleHeight(wx, zCrest, t);
