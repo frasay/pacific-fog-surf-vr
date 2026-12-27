@@ -143,8 +143,7 @@ export class BoardHud {
     const breakStr = this.settings.breakDirection > 0 ? 'Right-Hander' : 'Left-Hander';
     const carveStr = `${Math.round(this.settings.carveSensitivity * 100)}%`;
     const tiltStr = this.settings.horizonTiltFactor < 0.05 ? 'Locked 0% (Comfort)' : `${Math.round(this.settings.horizonTiltFactor * 100)}%`;
-    const shortSong = this.settings.songTitle.length > 14 ? `${this.settings.songTitle.slice(0, 13)}…` : this.settings.songTitle;
-    const songStr = this.settings.songEnabled ? `ON (${shortSong})` : 'OFF';
+    const songStr = this.settings.songEnabled ? 'ON (Pacific Fog)' : 'OFF';
     const soundStr = this.settings.soundEnabled ? 'ON' : 'OFF (Muted)';
 
     const rows = [

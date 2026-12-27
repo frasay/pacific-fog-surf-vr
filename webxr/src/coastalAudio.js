@@ -1,8 +1,8 @@
 /**
  * Pacific Fog Audio Engine:
  * - Rolling Pacific ocean swell & carve splashes (Web Audio API)
- * - Retro beach song player ("Pacific Fog" default loop + player Upload Audio / Audio URL support)
- * - Independent Master Sound ON/OFF and Song ON/OFF toggles
+ * - Built-in laid-back acoustic surf-folk track ("Pacific Fog" loop)
+ * - Clean independent Master Sound ON/OFF and Song ON/OFF toggles
  */
 export class CoastalAudio {
   constructor() {
@@ -18,26 +18,15 @@ export class CoastalAudio {
     this._phase = 0.0;
 
     this._songEl = null;
-    this._songSrc = './pacific-fog.mp3';
-    this._objectUrl = null;
-    this.onSongStatus = null;
     this._setupSongElement();
   }
 
   _setupSongElement() {
     if (typeof Audio === 'undefined') return;
-    this._songEl = new Audio(this._songSrc);
+    this._songEl = new Audio('./pacific-fog.mp3');
     this._songEl.loop = true;
     this._songEl.volume = 0.50;
     this._songEl.preload = 'auto';
-    this._songEl.addEventListener('error', () => {
-      if (this._songSrc !== './pacific-fog.mp3') {
-        if (this.onSongStatus) {
-          this.onSongStatus('Could not play that link — needs a direct .mp3/.wav/.ogg file (reverted to Pacific Fog).', true);
-        }
-        this.resetDefaultSong();
-      }
-    });
   }
 
   _syncSongPlayback() {
@@ -59,63 +48,6 @@ export class CoastalAudio {
 
   setSongEnabled(enabled) {
     this._songEnabled = Boolean(enabled);
-    this._syncSongPlayback();
-  }
-
-  loadCustomFile(file) {
-    if (!file || !this._songEl) return null;
-    if (this._objectUrl) {
-      URL.revokeObjectURL(this._objectUrl);
-      this._objectUrl = null;
-    }
-    this._objectUrl = URL.createObjectURL(file);
-    this._songSrc = this._objectUrl;
-    this._songEl.src = this._songSrc;
-    this._songEl.load();
-    this._syncSongPlayback();
-    const title = file.name.replace(/\.[^/.]+$/, '');
-    if (this.onSongStatus) this.onSongStatus(`Loaded "${title}" — ready to surf!`, false);
-    return title;
-  }
-
-  loadCustomUrl(url) {
-    const clean = (url || '').trim();
-    if (!clean || !this._songEl) return null;
-    // Detect web-page music services that browsers cannot stream directly inside <audio>
-    if (/soundcloud\.com|spotify\.com|youtube\.com|youtu\.be|music\.apple\.com/i.test(clean)) {
-      if (this.onSongStatus) {
-        this.onSongStatus('SoundCloud/Spotify/YouTube links are web pages — use Upload Audio (.mp3/.wav) or a direct .mp3 file URL.', true);
-      }
-      return null;
-    }
-    if (this._objectUrl) {
-      URL.revokeObjectURL(this._objectUrl);
-      this._objectUrl = null;
-    }
-    this._songSrc = clean;
-    this._songEl.src = this._songSrc;
-    this._songEl.load();
-    this._syncSongPlayback();
-    try {
-      const u = new URL(clean);
-      const seg = decodeURIComponent(u.pathname.split('/').pop() || u.hostname);
-      const title = seg.replace(/\.[^/.]+$/, '') || 'Custom Stream';
-      if (this.onSongStatus) this.onSongStatus(`Linked "${title}"`, false);
-      return title;
-    } catch {
-      return 'Custom Audio';
-    }
-  }
-
-  resetDefaultSong() {
-    if (!this._songEl) return;
-    if (this._objectUrl) {
-      URL.revokeObjectURL(this._objectUrl);
-      this._objectUrl = null;
-    }
-    this._songSrc = './pacific-fog.mp3';
-    this._songEl.src = this._songSrc;
-    this._songEl.load();
     this._syncSongPlayback();
   }
 

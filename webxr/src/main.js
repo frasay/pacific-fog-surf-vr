@@ -78,19 +78,8 @@ const btnReenterVr = document.getElementById('btn-reenter-vr');
 const btnWave = document.getElementById('btn-wave');
 const btnSong = document.getElementById('btn-song');
 const btnIntroSong = document.getElementById('btn-intro-song');
-const songLabel = document.getElementById('song-label');
-const songStatus = document.getElementById('song-status');
-const audioFileInput = document.getElementById('audio-file-input');
-const audioUrlInput = document.getElementById('audio-url-input');
-const btnAudioUrl = document.getElementById('btn-audio-url');
-
-coastalAudio.onSongStatus = (msg, isErr) => {
-  if (!songStatus) return;
-  songStatus.textContent = msg;
-  songStatus.style.color = isErr ? '#a62619' : '#1f6664';
-  if (isErr) settings.setSongTitle('Pacific Fog');
-};
 const btnSound = document.getElementById('btn-sound');
+const btnIntroSound = document.getElementById('btn-intro-sound');
 const btnLineup = document.getElementById('btn-lineup');
 const btnMenu = document.getElementById('btn-menu');
 const touchControls = document.getElementById('touch-controls');
@@ -101,11 +90,18 @@ const isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
 function syncUIWithSettings() {
   coastalAudio.setEnabled(settings.soundEnabled);
   coastalAudio.setSongEnabled(settings.songEnabled);
-  if (btnSound) btnSound.textContent = settings.soundEnabled ? 'Sound: ON' : 'Sound: OFF';
-  const songBtnText = settings.songEnabled ? 'Song: ON' : 'Song: OFF';
-  if (btnSong) btnSong.textContent = songBtnText;
-  if (btnIntroSong) btnIntroSong.textContent = songBtnText;
-  if (songLabel) songLabel.textContent = `♪ Song: ${settings.songTitle}`;
+  const soundText = settings.soundEnabled ? 'Sound: ON' : 'Sound: OFF';
+  const songText = settings.songEnabled ? 'Song: ON' : 'Song: OFF';
+  if (btnSound) btnSound.textContent = soundText;
+  if (btnIntroSound) {
+    btnIntroSound.textContent = soundText;
+    btnIntroSound.classList.toggle('is-off', !settings.soundEnabled);
+  }
+  if (btnSong) btnSong.textContent = songText;
+  if (btnIntroSong) {
+    btnIntroSong.textContent = songText;
+    btnIntroSong.classList.toggle('is-off', !settings.songEnabled);
+  }
   if (btnWave) btnWave.textContent = `Swell: ${settings.getWavePresetName()}`;
 }
 settings.onChange(syncUIWithSettings);
@@ -115,35 +111,7 @@ if (btnWave) btnWave.addEventListener('click', () => settings.cycleWavePreset())
 if (btnSong) btnSong.addEventListener('click', () => settings.toggleSong());
 if (btnIntroSong) btnIntroSong.addEventListener('click', () => settings.toggleSong());
 if (btnSound) btnSound.addEventListener('click', () => settings.toggleSound());
-
-if (audioFileInput) {
-  audioFileInput.addEventListener('change', (e) => {
-    const file = e.target.files && e.target.files[0];
-    if (!file) return;
-    const title = coastalAudio.loadCustomFile(file);
-    if (title) {
-      settings.songEnabled = true;
-      settings.setSongTitle(title);
-    }
-  });
-}
-
-if (btnAudioUrl && audioUrlInput) {
-  const applyUrl = () => {
-    const url = audioUrlInput.value.trim();
-    if (!url) return;
-    const title = coastalAudio.loadCustomUrl(url);
-    if (title) {
-      settings.songEnabled = true;
-      settings.setSongTitle(title);
-      audioUrlInput.value = '';
-    }
-  };
-  btnAudioUrl.addEventListener('click', applyUrl);
-  audioUrlInput.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') applyUrl();
-  });
-}
+if (btnIntroSound) btnIntroSound.addEventListener('click', () => settings.toggleSound());
 
 function updateCarveFromClientX(clientX) {
   if (!carvePad || !carveKnob) return;
