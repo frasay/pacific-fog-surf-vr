@@ -4,8 +4,8 @@ export const WAVE_PRESETS = [
   { name: 'Coastal Cruise (2.2m)', scale: 0.78, steepness: 1.0 },
   { name: 'Ocean Beach (3.4m)', scale: 1.20, steepness: 1.0 },
   { name: 'Outer Bar (4.6m)', scale: 1.62, steepness: 1.06 },
-  { name: 'Mavericks (6.0m)', scale: 2.11, steepness: 1.14 },
-  { name: 'Freak Wave (15m)', scale: 5.26, steepness: 1.68 },
+  { name: 'Mavericks (6.0m)', scale: 2.11, steepness: 1.12 },
+  { name: 'Freak Wave (10m)', scale: 3.51, steepness: 1.24 },
 ];
 
 export class GameSettings {

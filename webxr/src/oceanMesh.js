@@ -83,8 +83,8 @@ OceanEval evaluate_ocean_3d(float world_x, float world_z, float t) {
     float peak_lift = (0.08 * steep) * pocket * exp(-pow((u - 0.28 * size_stretch) / (2.5 * size_stretch / steep), 2.0));
 
     h += wave_amp * (crest_bell + trough + peak_lift);
-    // Stronger forward crest pitch on steeper mega waves while staying open & rideable
-    dz_total += crest_bell * shoal * life_env * 0.65 * steep * clamp(wave_amp / 3.2, 0.5, 3.4);
+    // Gentle rolling forward pitch capped cleanly so standing surfer head never clips the wave face
+    dz_total += crest_bell * shoal * life_env * 0.42 * clamp(wave_amp / 3.2, 0.5, 1.85);
 
     float foam_width = (1.55 * size_stretch) / sqrt(steep);
     float top_third_band = exp(-pow((u - 0.45 * size_stretch / steep) / foam_width, 2.0));
@@ -253,13 +253,13 @@ export class OceanMesh {
       u_reef_origin: { value: new THREE.Vector2(22.0, -14.0) },
       u_reef_slope: { value: 0.74 },
       u_swell_amps: { value: new THREE.Vector2(0.34, 0.18) },
-      u_sun_dir: { value: new THREE.Vector3(0.55, 0.34, 0.76).normalize() },
-      u_sun_color: { value: new THREE.Color(0xffe6c2) },
+      u_sun_dir: { value: new THREE.Vector3(-0.08, 0.145, 0.986).normalize() },
+      u_sun_color: { value: new THREE.Color(0xffd99e) },
       u_deep_color: { value: new THREE.Color(0x0c2c3e) },
       u_mid_color: { value: new THREE.Color(0x1b5661) },
       u_jade_color: { value: new THREE.Color(0x36948a) },
-      u_sky_reflect_color: { value: new THREE.Color(0xdec7ae) },
-      u_haze_color: { value: new THREE.Color(0xd9cab4) },
+      u_sky_reflect_color: { value: new THREE.Color(0xe6c7a3) },
+      u_haze_color: { value: new THREE.Color(0xdecab0) },
     };
 
     this._buildMesh();

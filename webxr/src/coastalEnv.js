@@ -19,6 +19,7 @@ export class CoastalEnvironment {
     this.group.add(this.worldRoot);
 
     this.rockColliders = [];
+    this.lineupBuoy = null;
     this._birds = [];
     this._sfMatteTex = null;
 
@@ -72,12 +73,12 @@ export class CoastalEnvironment {
           vec3 d = normalize(v_dir);
           float up = clamp(d.y, 0.0, 1.0);
 
-          // 1970s San Francisco Kodak 35mm golden-amber smoggy Pacific sky
-          vec3 sf_zenith = vec3(0.50, 0.60, 0.69);
-          vec3 sf_mid = vec3(0.84, 0.80, 0.73);
-          vec3 sf_horiz = vec3(0.88, 0.79, 0.68);
-          vec3 col = mix(sf_horiz, sf_mid, smoothstep(0.0, 0.26, up));
-          col = mix(col, sf_zenith, smoothstep(0.24, 0.84, up));
+          // 1970s San Francisco golden-peach sunrise over the smoggy eastern city skyline
+          vec3 sf_zenith = vec3(0.46, 0.57, 0.68);
+          vec3 sf_mid = vec3(0.86, 0.78, 0.69);
+          vec3 sf_horiz = vec3(0.94, 0.78, 0.60);
+          vec3 col = mix(sf_horiz, sf_mid, smoothstep(0.0, 0.25, up));
+          col = mix(col, sf_zenith, smoothstep(0.22, 0.82, up));
 
           // Soft hazy Pacific marine clouds drifting high overhead
           vec2 cloud_uv = d.xz / (max(d.y, 0.07) + 0.16) * 1.25 + vec2(u_time * 0.009, 0.0);
@@ -85,12 +86,14 @@ export class CoastalEnvironment {
           float c2 = vnoise(cloud_uv * 2.4 + vec2(4.1, 1.7));
           float c_val = c1 * 0.65 + c2 * 0.35;
           float cloud_body = smoothstep(0.48, 0.75, c_val) * smoothstep(0.05, 0.24, d.y);
-          col = mix(col, vec3(0.96, 0.90, 0.81), cloud_body * 0.42);
+          col = mix(col, vec3(0.99, 0.90, 0.78), cloud_body * 0.40);
 
-          // Warm late-afternoon 70s sun bloom through coastal smog
+          // Glowing golden sunrise disc + warm atmospheric corona right over San Francisco!
           float sun_dot = max(dot(d, normalize(u_sun_dir)), 0.0);
-          float sun_bloom = pow(sun_dot, 8.0) * 0.34 + pow(sun_dot, 110.0) * 0.85;
-          col = mix(col, vec3(1.0, 0.91, 0.76), clamp(sun_bloom, 0.0, 1.0));
+          float sun_halo = pow(sun_dot, 7.0) * 0.45 + pow(sun_dot, 36.0) * 0.42;
+          float sun_disc = smoothstep(0.9972, 0.9990, sun_dot);
+          col = mix(col, vec3(1.0, 0.86, 0.62), clamp(sun_halo, 0.0, 1.0));
+          col = mix(col, vec3(1.0, 0.97, 0.86), sun_disc * 0.96);
 
           gl_FragColor = vec4(clamp(col, 0.04, 1.0), 1.0);
         }
@@ -98,9 +101,9 @@ export class CoastalEnvironment {
     });
     this.group.add(new THREE.Mesh(skyGeo, skyMat));
 
-    this.group.add(new THREE.HemisphereLight(0xf6e8d2, 0x1e353d, 1.05));
-    const sun = new THREE.DirectionalLight(0xffe6c4, 1.35);
-    sun.position.set(55, 34, 76);
+    this.group.add(new THREE.HemisphereLight(0xfbe8cf, 0x1e353d, 1.05));
+    const sun = new THREE.DirectionalLight(0xffdca8, 1.45);
+    sun.position.set(-8, 15, 98);
     this.group.add(sun);
   }
 
@@ -109,15 +112,18 @@ export class CoastalEnvironment {
       this.worldRoot.remove(this.worldRoot.children[0]);
     }
     this.rockColliders = [];
+    this.lineupBuoy = null;
     this._birds = [];
 
     const bdir = this.settings ? this.settings.breakDirection : 1.0;
 
-    inkSharedUniforms.u_sun_dir.value.set(0.55, 0.34, 0.76).normalize();
-    inkSharedUniforms.u_sunset_mix.value = 0.28;
-    inkSharedUniforms.u_haze_color.value.set(0xd9cab4);
+    // Sunrise directly over the eastern San Francisco skyline (+Z)
+    inkSharedUniforms.u_sun_dir.value.set(-0.08, 0.145, 0.986).normalize();
+    inkSharedUniforms.u_sunset_mix.value = 0.32;
+    inkSharedUniforms.u_haze_color.value.set(0xdecab0);
 
     this._buildLayeredMatteHorizon();
+    this._buildOffshoreBuoy(bdir);
     this._buildSeabirds(bdir);
   }
 
@@ -132,7 +138,7 @@ export class CoastalEnvironment {
       this._sfMatteTex.magFilter = THREE.LinearFilter;
     }
 
-    // --- LAYER 1 (Far, r = 395m): Distant 1970s smoggy San Francisco skyline & Sutro Tower matte ---
+    // --- LAYER 1 (Far, r = 395m): Distant 1970s smoggy San Francisco skyline & sunrise glow ---
     const thetaLength = Math.PI * 1.02;
     const thetaStart = -thetaLength * 0.5;
     const farGeo = new THREE.CylinderGeometry(395, 395, 178, 64, 1, true, thetaStart, thetaLength);
@@ -142,7 +148,7 @@ export class CoastalEnvironment {
       depthWrite: false,
       uniforms: {
         u_map: { value: this._sfMatteTex },
-        u_haze_color: { value: new THREE.Color(0xd9cab4) },
+        u_haze_color: { value: new THREE.Color(0xdecab0) },
       },
       vertexShader: /* glsl */ `
         varying vec2 v_uv;
@@ -160,7 +166,16 @@ export class CoastalEnvironment {
         void main() {
           vec2 uv = vec2(1.0 - v_uv.x, v_uv.y);
           vec3 tex = texture2D(u_map, uv).rgb;
-          vec3 col = mix(tex, u_haze_color, 0.14);
+          vec3 col = mix(tex, u_haze_color, 0.12);
+
+          // Warm sunrise disc & golden bloom peeking right above the San Francisco city skyline!
+          vec2 sun_pos = vec2(0.54, 0.45);
+          vec2 d_sun = (uv - sun_pos) * vec2(1.78, 1.0);
+          float r_sun = length(d_sun);
+          float sunrise_halo = exp(-r_sun * 3.8) * 0.52;
+          float sunrise_disc = 1.0 - smoothstep(0.022, 0.042, r_sun);
+          col = mix(col, vec3(1.0, 0.85, 0.56), clamp(sunrise_halo, 0.0, 0.72));
+          col = mix(col, vec3(1.0, 0.97, 0.85), sunrise_disc * 0.92);
 
           float edge_x = smoothstep(0.0, 0.13, v_uv.x) * (1.0 - smoothstep(0.87, 1.0, v_uv.x));
           float edge_bot = smoothstep(0.05, 0.22, v_uv.y);
@@ -357,6 +372,13 @@ export class CoastalEnvironment {
   }
 
   update(timeSec = 0) {
+    if (this.lineupBuoy && this.waveField) {
+      const sample = this.waveField.sampleFull(this.lineupBuoy.position.x, this.lineupBuoy.position.z);
+      this.lineupBuoy.position.y = sample.height;
+      const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), sample.normal);
+      this.lineupBuoy.quaternion.copy(q);
+    }
+
     for (const b of this._birds) {
       const ang = timeSec * b.speed * b.clockwise + b.phase;
       const x = b.centerX + Math.cos(ang) * b.radius;

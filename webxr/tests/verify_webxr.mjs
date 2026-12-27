@@ -77,13 +77,13 @@ assert.ok(mavHeight >= 5.9 && mavHeight <= 6.2, `Expected Mavericks height ~6.0m
 const mavPt = wf.getActivePeelPoints(22.0)[0];
 const mavSlope = Math.abs(wf.sampleFull(mavPt.x - 4.0 * settings.breakDirection, mavPt.z + 4.0, 22.0).normal.z);
 
-settings.wavePresetIndex = 4; // Freak Wave (15m)
-assert.equal(settings.getWavePresetName(), 'Freak Wave (15m)');
+settings.wavePresetIndex = 4; // Freak Wave (10m)
+assert.equal(settings.getWavePresetName(), 'Freak Wave (10m)');
 const freakHeight = wf.baseWaveHeight * wf.heightScale;
-assert.ok(freakHeight >= 14.8 && freakHeight <= 15.2, `Expected Freak Wave height ~15.0m (got ${freakHeight.toFixed(2)}m)`);
+assert.ok(freakHeight >= 9.8 && freakHeight <= 10.2, `Expected Freak Wave height ~10.0m (got ${freakHeight.toFixed(2)}m)`);
 const freakPt = wf.getActivePeelPoints(22.0)[0];
 const freakSlope = Math.abs(wf.sampleFull(freakPt.x - 4.0 * settings.breakDirection, freakPt.z + 5.0, 22.0).normal.z);
-assert.ok(freakSlope > mavSlope, `Freak Wave (15m) must be steeper than Mavericks (freak=${freakSlope.toFixed(3)}, mav=${mavSlope.toFixed(3)})`);
-console.log(`[PASS] Mavericks (${mavHeight.toFixed(2)}m) & steep Freak Wave (${freakHeight.toFixed(2)}m, slope=${freakSlope.toFixed(3)} > ${mavSlope.toFixed(3)}) verified`);
+assert.ok(freakSlope > mavSlope, `Freak Wave (10m) must be steeper than Mavericks (freak=${freakSlope.toFixed(3)}, mav=${mavSlope.toFixed(3)})`);
+console.log(`[PASS] Mavericks (${mavHeight.toFixed(2)}m) & rideable 10m Freak Wave (${freakHeight.toFixed(2)}m, slope=${freakSlope.toFixed(3)} > ${mavSlope.toFixed(3)}) verified`);
 
 console.log('=== ALL PACIFIC FOG SURF VR PHYSICS TESTS PASSED ===');
