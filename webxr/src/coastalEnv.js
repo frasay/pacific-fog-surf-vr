@@ -167,7 +167,7 @@ export class CoastalEnvironment {
   }
 
   _buildLayeredMatteHorizon() {
-    if (!this._sfMatteTex) {
+    if (!this._sfMatteTex && typeof document !== 'undefined') {
       const loader = new THREE.TextureLoader();
       this._sfMatteTex = loader.load('./sf-matte.jpg');
       this._sfMatteTex.colorSpace = THREE.SRGBColorSpace;

@@ -719,13 +719,13 @@ export class SupBoard {
   }
 
   _buildWakeSpray() {
-    // Soft translucent sea-mist rooster tail matching the realistic Pacific ocean shader
-    this._wakeCount = 42;
+    // Soft translucent sea-mist rooster tail & outside-rail carve fan spray matching the Pacific ocean shader
+    this._wakeCount = 56;
     const geo = new THREE.IcosahedronGeometry(0.085, 0);
     const mat = new THREE.MeshBasicMaterial({
       color: 0xf4f2ea,
       transparent: true,
-      opacity: 0.58,
+      opacity: 0.60,
       depthWrite: false,
     });
     this._wakeMesh = new THREE.InstancedMesh(geo, mat, this._wakeCount);
@@ -741,15 +741,22 @@ export class SupBoard {
   _updateWakeSpray(delta) {
     const speed = this.velocity.length();
     const stall = clamp(this.stallInput, 0.0, 1.0);
+    const carveMag = Math.abs(this.armCarveInput);
+    const carveDir = Math.sign(this.armCarveInput || 0);
     const active = speed > 2.4 && !this.isWipedOut;
     for (let i = 0; i < this._wakeCount; i++) {
       const w = this._wakeData[i];
-      w.life += delta * (2.2 + stall * 0.9);
+      w.life += delta * (2.2 + stall * 0.9 + carveMag * 0.55);
       if (w.life >= 1.0 && active) {
-        w.pos.set((Math.random() - 0.5) * (0.44 + stall * 0.30), 0.02, 1.15 + Math.random() * 0.25);
+        const fanBias = carveMag > 0.25 ? -carveDir * (0.20 + carveMag * 0.26) : 0.0;
+        w.pos.set(
+          fanBias + (Math.random() - 0.5) * (0.44 + stall * 0.30),
+          0.02,
+          1.15 + Math.random() * 0.25
+        );
         w.vel.set(
-          (Math.random() - 0.5) * (1.6 + stall * 1.4),
-          0.75 + Math.random() * 1.25 + stall * 1.35,
+          fanBias * (2.1 + speed * 0.18) + (Math.random() - 0.5) * (1.6 + stall * 1.4),
+          0.75 + Math.random() * 1.25 + carveMag * 1.05 + stall * 1.35,
           1.3 + speed * 0.30 + stall * 0.9
         );
         w.life = 0.0;
@@ -757,7 +764,9 @@ export class SupBoard {
         w.vel.y -= 6.5 * delta;
         w.pos.addScaledVector(w.vel, delta);
       }
-      const sc = active ? Math.sin(Math.min(w.life, 1.0) * Math.PI) * (1.25 + stall * 0.85) : 0.001;
+      const sc = active
+        ? Math.sin(Math.min(w.life, 1.0) * Math.PI) * (1.25 + carveMag * 0.65 + stall * 0.85)
+        : 0.001;
       this._dummy.position.copy(w.pos);
       this._dummy.scale.setScalar(Math.max(sc, 0.001));
       this._dummy.updateMatrix();

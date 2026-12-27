@@ -142,6 +142,7 @@ uniform vec3 u_deep_color;
 uniform vec3 u_mid_color;
 uniform vec3 u_jade_color;
 uniform vec3 u_sky_reflect_color;
+uniform vec3 u_sky_zenith_color;
 uniform vec3 u_haze_color;
 
 varying vec3 v_world_pos;
@@ -195,8 +196,11 @@ void main() {
   float fluid_tone = (n1.z + n2.z) * 0.5;
   water_col *= (0.76 + 0.32 * ndotl + (fluid_tone - 0.85) * 0.28);
 
-  // Realistic foggy morning sky reflection via Fresnel
-  vec3 col = mix(water_col, u_sky_reflect_color, clamp(fresnel * 0.88, 0.0, 0.86));
+  // Two-Tone Sky-Gradient Fresnel Reflection (warm golden morning fog on steep faces -> cool slate-blue zenith on troughs)
+  vec3 R = reflect(-V, N_rip);
+  float refl_elev = clamp(R.y, 0.0, 1.0);
+  vec3 sky_refl = mix(u_sky_reflect_color, u_sky_zenith_color, pow(refl_elev, 0.55));
+  vec3 col = mix(water_col, sky_refl, clamp(fresnel * 0.90, 0.0, 0.88));
 
   // Glistening liquid-gold morning sun path shimmering smoothly across fluid wavelets!
   float spec_broad = pow(clamp(dot(N_rip, H), 0.0, 1.0), 26.0);
@@ -239,15 +243,18 @@ export class OceanMesh {
     this.halfExtent = 280.0;
     this.snapStep = 2.0;
 
-    // Load seamless 512x512 multi-directional ocean normal map tile
-    const loader = new THREE.TextureLoader();
-    const normalTex = loader.load('./ocean-normal.png');
-    normalTex.wrapS = THREE.RepeatWrapping;
-    normalTex.wrapT = THREE.RepeatWrapping;
-    normalTex.minFilter = THREE.LinearMipmapLinearFilter;
-    normalTex.magFilter = THREE.LinearFilter;
-    normalTex.generateMipmaps = true;
-    normalTex.anisotropy = 4;
+    // Load seamless 512x512 multi-directional ocean normal map tile (guarded for headless Node tests)
+    let normalTex = null;
+    if (typeof document !== 'undefined') {
+      const loader = new THREE.TextureLoader();
+      normalTex = loader.load('./ocean-normal.png');
+      normalTex.wrapS = THREE.RepeatWrapping;
+      normalTex.wrapT = THREE.RepeatWrapping;
+      normalTex.minFilter = THREE.LinearMipmapLinearFilter;
+      normalTex.magFilter = THREE.LinearFilter;
+      normalTex.generateMipmaps = true;
+      normalTex.anisotropy = 4;
+    }
 
     this.uniforms = {
       u_time: { value: 0.0 },
@@ -269,6 +276,7 @@ export class OceanMesh {
       u_mid_color: { value: new THREE.Color(0x18525e) },
       u_jade_color: { value: new THREE.Color(0x329188) },
       u_sky_reflect_color: { value: new THREE.Color(0xe6ccb0) },
+      u_sky_zenith_color: { value: new THREE.Color(0x6d8aa1) },
       u_haze_color: { value: new THREE.Color(0xdecab0) },
     };
 
