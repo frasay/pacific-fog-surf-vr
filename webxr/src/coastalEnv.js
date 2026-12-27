@@ -296,6 +296,35 @@ export class CoastalEnvironment {
     this.worldRoot.add(fogMesh);
   }
 
+  _buildOffshoreBuoy(bdir) {
+    // Classic weathered red-and-white striped offshore Pacific channel buoy out the back
+    const buoyRed = createInkMaterial({ washColor: 0xc4362c, lightColor: 0xf06b5c, inkColor: 0x4f120d, washOpacity: 0.90, tone: 0.68 });
+    const buoyWhite = createInkMaterial({ washColor: 0xf0ece0, lightColor: 0xffffff, inkColor: 0x3b3830, washOpacity: 0.88, tone: 0.92 });
+    const buoyIron = createInkMaterial({ washColor: 0x3a434a, lightColor: 0x677580, inkColor: 0x101417, washOpacity: 0.88, tone: 0.40 });
+    const buoyAmber = createInkMaterial({ washColor: 0xe8b238, lightColor: 0xffe07a, inkColor: 0x5c420e, washOpacity: 0.92, tone: 0.86 });
+
+    const buoy = new THREE.Group();
+    const hullBottom = new THREE.Mesh(new THREE.CylinderGeometry(1.16, 0.96, 0.72, 14), buoyRed);
+    hullBottom.position.y = 0.08;
+    const hullStripe = new THREE.Mesh(new THREE.CylinderGeometry(1.18, 1.16, 0.46, 14), buoyWhite);
+    hullStripe.position.y = 0.67;
+    const hullTop = new THREE.Mesh(new THREE.CylinderGeometry(1.06, 1.18, 0.30, 14), buoyRed);
+    hullTop.position.y = 1.05;
+    const towerLower = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.56, 1.25, 8), buoyWhite);
+    towerLower.position.y = 1.80;
+    const towerUpper = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.38, 1.05, 8), buoyRed);
+    towerUpper.position.y = 2.90;
+    const cage = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.42, 8), buoyIron);
+    cage.position.y = 3.55;
+    const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 8), buoyAmber);
+    beacon.position.y = 3.92;
+
+    buoy.add(hullBottom, hullStripe, hullTop, towerLower, towerUpper, cage, beacon);
+    buoy.position.set(26.0 * bdir, 0.0, -16.0);
+    this.worldRoot.add(buoy);
+    this.lineupBuoy = buoy;
+  }
+
   _buildSeabirds(bdir) {
     const gullWhite = createInkMaterial({ washColor: 0xf4f0e4, lightColor: 0xffffff, inkColor: 0x3b3830, washOpacity: 0.78, tone: 0.96 });
     const gullSlate = createInkMaterial({ washColor: 0x3c434a, lightColor: 0x626c75, inkColor: 0x101417, washOpacity: 0.90, tone: 0.38 });
