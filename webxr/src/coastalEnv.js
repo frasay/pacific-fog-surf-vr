@@ -179,11 +179,11 @@ export class CoastalEnvironment {
       this._sfMatteTex.anisotropy = 4;
     }
 
-    // --- LAYER 1 (Infinity-locked, r = 425m): Distant 1970s 35mm SF panorama pushed miles back in fog ---
-    // Smaller vertical scale (108m) & infinity-lock keep Golden Gate & SF skyline genuinely miles away in stereo VR!
-    const thetaLength = Math.PI * 0.84;
+    // --- LAYER 1 (Infinity-locked, r = 435m): Exemplar 1970s 35mm SF offshore panorama ---
+    // Open Pacific left, Marin Headlands & tiny distant Golden Gate center-right, Lands End & Sutro down right.
+    const thetaLength = Math.PI * 1.06;
     const thetaStart = -thetaLength * 0.5;
-    const farGeo = new THREE.CylinderGeometry(425, 425, 108, 64, 1, true, thetaStart, thetaLength);
+    const farGeo = new THREE.CylinderGeometry(435, 435, 114, 72, 1, true, thetaStart, thetaLength);
     const farMat = new THREE.ShaderMaterial({
       side: THREE.BackSide,
       transparent: true,
@@ -211,27 +211,20 @@ export class CoastalEnvironment {
           vec2 uv = vec2(1.0 - v_uv.x, v_uv.y);
           vec3 tex = texture2D(u_map, uv).rgb;
 
-          // Authentic aerial-perspective coastal haze: lifts dark contrast so the bridge sits miles away in fog!
-          float low_mist = (1.0 - smoothstep(0.18, 0.52, uv.y)) * 0.24;
-          vec3 col = mix(tex, u_haze_color, clamp(0.32 + low_mist, 0.0, 0.65));
+          // Filmic aerial-perspective coastal haze keeping Golden Gate & Marin Headlands crisp yet miles away
+          float low_mist = (1.0 - smoothstep(0.38, 0.64, uv.y)) * 0.13;
+          vec3 col = mix(tex, u_haze_color, clamp(0.15 + low_mist, 0.0, 0.38));
 
-          // Subtle diffused morning warmth behind SF hills
-          vec2 sun_pos = vec2(0.55, 0.44);
+          // Soft diffused morning warmth behind SF hills
+          vec2 sun_pos = vec2(0.55, 0.52);
           vec2 d_sun = (uv - sun_pos) * vec2(1.65, 1.0);
-          float soft_glow = exp(-length(d_sun) * 2.6) * 0.16;
+          float soft_glow = exp(-length(d_sun) * 2.6) * 0.12;
           col = mix(col, vec3(0.99, 0.89, 0.74), soft_glow);
 
-          // Tiny realistic pulsing red aviation beacons atop Golden Gate towers & Sutro Tower
-          float pulse1 = 0.45 + 0.55 * sin(u_time * 2.2);
-          float pulse2 = 0.45 + 0.55 * sin(u_time * 2.2 + 1.8);
-          float b_gg_n = exp(-length((uv - vec2(0.168, 0.432)) * vec2(1.78, 1.0)) * 380.0) * pulse1;
-          float b_gg_s = exp(-length((uv - vec2(0.375, 0.418)) * vec2(1.78, 1.0)) * 380.0) * pulse1;
-          float b_sutro = exp(-length((uv - vec2(0.540, 0.470)) * vec2(1.78, 1.0)) * 360.0) * pulse2;
-          col += vec3(1.0, 0.30, 0.18) * clamp(b_gg_n + b_gg_s + b_sutro, 0.0, 1.0) * 0.55;
-
-          float edge_x = smoothstep(0.0, 0.14, v_uv.x) * (1.0 - smoothstep(0.86, 1.0, v_uv.x));
-          float edge_bot = smoothstep(0.10, 0.28, v_uv.y);
-          float edge_top = 1.0 - smoothstep(0.68, 0.96, v_uv.y);
+          float edge_x = smoothstep(0.0, 0.06, v_uv.x) * (1.0 - smoothstep(0.88, 1.0, v_uv.x));
+          // Crop cleanly right at the bay waterline (v_uv.y ~ 0.39) so the distant coast meets the 3D ocean seamlessly
+          float edge_bot = smoothstep(0.37, 0.405, v_uv.y);
+          float edge_top = 1.0 - smoothstep(0.74, 0.97, v_uv.y);
           float alpha = edge_x * edge_bot * edge_top;
 
           if (alpha < 0.005) discard;
@@ -240,7 +233,7 @@ export class CoastalEnvironment {
       `,
     });
     const farMesh = new THREE.Mesh(farGeo, farMat);
-    farMesh.position.set(0, 24, 0);
+    farMesh.position.set(0, 12, 0);
     farMesh.frustumCulled = false;
     farMesh.renderOrder = -3;
     this._horizonGroup.add(farMesh);
