@@ -1,5 +1,5 @@
 /**
- * Lightweight Google Analytics 4 (GA4) integration for Surf Aotearoa VR.
+ * Lightweight Google Analytics 4 (GA4) integration for Pacific Fog — SURF VR.
  * Reads VITE_GA_MEASUREMENT_ID at build time (set via GitHub Actions Variable GA_MEASUREMENT_ID).
  * No-ops gracefully when no Measurement ID is configured.
  */
@@ -19,7 +19,7 @@ export function initAnalytics() {
 
   window.gtag('js', new Date());
   window.gtag('config', MEASUREMENT_ID, {
-    page_title: 'Surf Aotearoa VR',
+    page_title: 'Pacific Fog — SURF VR',
     send_page_view: true,
   });
 
