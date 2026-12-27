@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { createInkMaterial } from './inkMaterial.js';
 
 function clamp(v, lo, hi) {
   return Math.max(lo, Math.min(hi, v));
@@ -29,8 +28,8 @@ export class SupBoard {
     this.coastalEnv = coastalEnv;
     this.settings = settings;
 
-    this.boardLength = 2.35;
-    this.boardWidth = 0.64;
+    this.boardLength = 2.76; // 9'0" 1970s California big-wave gun
+    this.boardWidth = 0.56;
 
     this.gravitySlopeGain = 21.5;
     this.planingBoostGain = 14.5;
@@ -411,108 +410,278 @@ export class SupBoard {
   }
 
   _buildVisual() {
-    // Vintage 1970s California Gun in warm cream fiberglass & burnt-orange/mustard racing stripes
+    // 9'0" 1970s California Big-Wave Gun with UV-wrapped procedural fiberglass PBR texture,
+    // laminated redwood stringer, retro racing bands, wax roughness map & sculpted foil fins.
     const hullGeo = this._createSurfboardGeometry();
-    const hullMat = createInkMaterial({
-      washColor: 0xf0e5c8,
-      lightColor: 0xfdf8e6,
-      inkColor: 0x3b2614,
-      washOpacity: 0.78,
-      tone: 0.92,
-      dotScale: 2.2,
-      outline: 0.95,
-      hatch: 0.25,
-    });
-    this.visualRoot.add(new THREE.Mesh(hullGeo, hullMat));
+    const { albedoTex, roughTex } = this._createBoardTextures();
 
-    // 70s burnt-orange center stringer stripe + mustard gold side pinstripes
-    const stringerMat = createInkMaterial({
-      washColor: 0xd95b26,
-      lightColor: 0xf58a42,
-      inkColor: 0x5c1f0a,
-      washOpacity: 0.90,
-      tone: 0.64,
-      dotScale: 2.1,
-      outline: 0.96,
-      hatch: 0.55,
+    const hullMat = new THREE.MeshPhysicalMaterial({
+      color: albedoTex ? 0xffffff : 0xf0e5c8,
+      map: albedoTex || null,
+      roughnessMap: roughTex || null,
+      roughness: roughTex ? 1.0 : 0.24,
+      metalness: 0.04,
+      clearcoat: 0.72,
+      clearcoatRoughness: 0.16,
     });
-    const goldMat = createInkMaterial({
-      washColor: 0xdca028,
-      lightColor: 0xf7c954,
-      inkColor: 0x5c3e08,
-      washOpacity: 0.90,
-      tone: 0.76,
-      dotScale: 2.1,
-      outline: 0.95,
-      hatch: 0.40,
+    const hullMesh = new THREE.Mesh(hullGeo, hullMat);
+    this.visualRoot.add(hullMesh);
+
+    // Subtle 3D tail leash plug & sculpted deck kick-tail ridge
+    const plugMat = new THREE.MeshStandardMaterial({ color: 0x241d17, roughness: 0.55 });
+    const leashPlug = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.012, 12), plugMat);
+    leashPlug.position.set(0, 0.056, 1.19);
+    this.visualRoot.add(leashPlug);
+
+    // Sculpted glassed-on big-wave amber-resin foil fins (swept & raked, no flat boxes!)
+    const finMat = new THREE.MeshPhysicalMaterial({
+      color: 0x6a3c19,
+      roughness: 0.20,
+      metalness: 0.05,
+      transparent: true,
+      opacity: 0.86,
+      clearcoat: 0.8,
     });
-    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.012, 2.08), stringerMat);
-    stripe.position.set(0, 0.052, -0.02);
-    const pinL = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.011, 1.95), goldMat);
-    pinL.position.set(-0.072, 0.051, -0.02);
-    const pinR = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.011, 1.95), goldMat);
-    pinR.position.set(0.072, 0.051, -0.02);
-    this.visualRoot.add(stripe, pinL, pinR);
 
-    // Dark walnut tail traction pad
-    const padMat = createInkMaterial({
-      washColor: 0x362b24,
-      lightColor: 0x5e4c40,
-      inkColor: 0x140e0b,
-      washOpacity: 0.88,
-      tone: 0.34,
-      dotScale: 2.1,
-      outline: 0.94,
-      hatch: 0.72,
+    const centerFinGeo = this._createFoilFinGeometry(0.24, 0.23, 0.014);
+    const centerFin = new THREE.Mesh(centerFinGeo, finMat);
+    centerFin.position.set(0, -0.005, 1.04);
+    this.visualRoot.add(centerFin);
+
+    const sideFinGeo = this._createFoilFinGeometry(0.18, 0.145, 0.011);
+    const sideFinL = new THREE.Mesh(sideFinGeo, finMat);
+    sideFinL.position.set(-0.145, 0.002, 0.84);
+    sideFinL.rotation.z = 0.09; // Subtle cant
+    sideFinL.rotation.y = 0.05; // Slight toe-in
+
+    const sideFinR = new THREE.Mesh(sideFinGeo, finMat);
+    sideFinR.position.set(0.145, 0.002, 0.84);
+    sideFinR.rotation.z = -0.09;
+    sideFinR.rotation.y = -0.05;
+    this.visualRoot.add(sideFinL, sideFinR);
+  }
+
+  _createBoardTextures() {
+    if (typeof document === 'undefined') return { albedoTex: null, roughTex: null };
+
+    const W = 1024;
+    const H = 512;
+
+    // --- 1. Albedo Canvas: 1970s California cream resin-tint, redwood stringer, retro stripes & logo ---
+    const c = document.createElement('canvas');
+    c.width = W;
+    c.height = H;
+    const ctx = c.getContext('2d');
+
+    // Warm aged 70s fiberglass resin base with gentle amber tint toward rails
+    const baseGrad = ctx.createLinearGradient(0, 0, 0, H);
+    baseGrad.addColorStop(0.0, '#dfd0ad');
+    baseGrad.addColorStop(0.14, '#f2e8cd');
+    baseGrad.addColorStop(0.50, '#f8f2e0');
+    baseGrad.addColorStop(0.86, '#f2e8cd');
+    baseGrad.addColorStop(1.0, '#dfd0ad');
+    ctx.fillStyle = baseGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    // Subtle horizontal fiberglass cloth weave texture
+    ctx.fillStyle = 'rgba(130, 105, 70, 0.032)';
+    for (let x = 0; x < W; x += 6) ctx.fillRect(x, 0, 1, H);
+    for (let y = 0; y < H; y += 6) ctx.fillRect(0, y, W, 1);
+
+    // Classic 1970s diagonal resin-tint tail dip (warm burnt orange & mustard)
+    ctx.save();
+    ctx.fillStyle = '#c84b26';
+    ctx.beginPath();
+    ctx.moveTo(W * 0.72, 0);
+    ctx.lineTo(W, 0);
+    ctx.lineTo(W, H);
+    ctx.lineTo(W * 0.76, H);
+    ctx.closePath();
+    ctx.fill();
+
+    // Crisp off-white divider pinstripe
+    ctx.strokeStyle = '#faf3e3';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(W * 0.72, 0);
+    ctx.lineTo(W * 0.76, H);
+    ctx.stroke();
+
+    // Mustard gold accent band ahead of tail dip
+    ctx.fillStyle = '#dfa02a';
+    ctx.beginPath();
+    ctx.moveTo(W * 0.675, 0);
+    ctx.lineTo(W * 0.708, 0);
+    ctx.lineTo(W * 0.748, H);
+    ctx.lineTo(W * 0.715, H);
+    ctx.closePath();
+    ctx.fill();
+
+    // Deep Pacific kelp-teal nose pin band
+    ctx.fillStyle = '#236666';
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(W * 0.145, 0);
+    ctx.lineTo(W * 0.115, H);
+    ctx.lineTo(0, H);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    // Subtle hand-painted racing stripes flanking the center stringer
+    const cy = H * 0.5;
+    ctx.fillStyle = '#d45a29';
+    ctx.fillRect(W * 0.14, cy - 34, W * 0.55, 16);
+    ctx.fillRect(W * 0.14, cy + 18, W * 0.55, 16);
+
+    ctx.fillStyle = '#dfa02a';
+    ctx.fillRect(W * 0.16, cy - 46, W * 0.52, 8);
+    ctx.fillRect(W * 0.16, cy + 38, W * 0.52, 8);
+
+    // Laminated redwood / cedar center stringer with fine wood grain
+    const strGrad = ctx.createLinearGradient(0, cy - 11, 0, cy + 11);
+    strGrad.addColorStop(0.0, '#4f2912');
+    strGrad.addColorStop(0.45, '#7c4321');
+    strGrad.addColorStop(0.55, '#6e3a1c');
+    strGrad.addColorStop(1.0, '#4a2611');
+    ctx.fillStyle = strGrad;
+    ctx.fillRect(0, cy - 11, W, 22);
+
+    ctx.fillStyle = 'rgba(35, 16, 6, 0.25)';
+    for (let g = -8; g <= 8; g += 4) ctx.fillRect(0, cy + g, W, 1);
+
+    // Vintage 1974 San Francisco shaper logo medallion on upper deck (readable when looking down in VR!)
+    ctx.save();
+    ctx.translate(W * 0.28, cy);
+    // Rotate so text faces the rider standing behind it looking forward
+    ctx.rotate(Math.PI * 0.5);
+    ctx.fillStyle = '#261b12';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 62, 34, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#f2c36b';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    ctx.fillStyle = '#faf1dc';
+    ctx.font = 'bold 17px Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('PACIFIC FOG', 0, -7);
+    ctx.fillStyle = '#f2c36b';
+    ctx.font = 'bold 11px monospace';
+    ctx.fillText("9'0\" GUN · SF '74", 0, 11);
+    ctx.restore();
+
+    // Soft subtle hand-rubbed surf wax speckles across the stance deck (u in 0.34..0.78)
+    for (let i = 0; i < 650; i++) {
+      const wx = W * (0.34 + ((i * 73) % 440) / 1000.0);
+      const wy = H * (0.14 + ((i * 197) % 720) / 1000.0);
+      const r = 1.5 + (i % 4) * 1.4;
+      ctx.fillStyle = `rgba(255, 252, 244, ${(0.12 + (i % 5) * 0.03).toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(wx, wy, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // --- 2. Roughness Map Canvas: glossy resin rails/nose (dark) vs matte waxed stance deck (light) ---
+    const rc = document.createElement('canvas');
+    rc.width = 512;
+    rc.height = 256;
+    const rctx = rc.getContext('2d');
+    // Glossy fiberglass baseline (~0.18 roughness)
+    rctx.fillStyle = '#2e2e2e';
+    rctx.fillRect(0, 0, 512, 256);
+
+    // Matte textured surf wax zone over the stance area (~0.80 roughness)
+    for (let i = 0; i < 1200; i++) {
+      const wx = 512 * (0.34 + ((i * 79) % 440) / 1000.0);
+      const wy = 256 * (0.15 + ((i * 193) % 700) / 1000.0);
+      const r = 2.0 + (i % 5) * 1.8;
+      rctx.fillStyle = `rgba(215, 215, 215, ${(0.35 + (i % 4) * 0.12).toFixed(2)})`;
+      rctx.beginPath();
+      rctx.arc(wx, wy, r, 0, Math.PI * 2);
+      rctx.fill();
+    }
+
+    const albedoTex = new THREE.CanvasTexture(c);
+    albedoTex.colorSpace = THREE.SRGBColorSpace;
+    albedoTex.anisotropy = 4;
+
+    const roughTex = new THREE.CanvasTexture(rc);
+    roughTex.anisotropy = 4;
+
+    return { albedoTex, roughTex };
+  }
+
+  _createFoilFinGeometry(baseLen, depth, thick) {
+    // Classic swept, raked 1970s big-wave gun fin profile extruded smoothly in XY then rotated onto Z
+    const shape = new THREE.Shape();
+    shape.moveTo(0, 0);
+    shape.bezierCurveTo(baseLen * 0.35, -depth * 0.45, baseLen * 0.72, -depth * 0.92, baseLen * 1.05, -depth);
+    shape.bezierCurveTo(baseLen * 0.96, -depth * 0.62, baseLen * 0.85, -depth * 0.25, baseLen * 0.76, 0);
+    shape.closePath();
+
+    const geo = new THREE.ExtrudeGeometry(shape, {
+      depth: thick,
+      bevelEnabled: true,
+      bevelThickness: thick * 0.28,
+      bevelSize: thick * 0.22,
+      bevelSegments: 2,
     });
-    const pad = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.014, 0.78), padMat);
-    pad.position.set(0, 0.054, 0.56);
-    this.visualRoot.add(pad);
-
-    // Vintage 70s nose chevron accent
-    const barL = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.014, 0.24), stringerMat);
-    barL.position.set(-0.07, 0.060, -0.82);
-    barL.rotation.y = -0.56;
-    const barR = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.014, 0.24), stringerMat);
-    barR.position.set(0.07, 0.060, -0.82);
-    barR.rotation.y = 0.56;
-    this.visualRoot.add(barL, barR);
-
-    // Triple thruster fins underneath tail
-    const centerFin = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.19, 0.21), padMat);
-    centerFin.position.set(0, -0.11, 0.90);
-    const sideFinL = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.16, 0.17), padMat);
-    sideFinL.position.set(-0.18, -0.09, 0.74);
-    const sideFinR = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.16, 0.17), padMat);
-    sideFinR.position.set(0.18, -0.09, 0.74);
-    this.visualRoot.add(centerFin, sideFinL, sideFinR);
+    geo.translate(-baseLen * 0.38, 0, -thick * 0.5);
+    geo.rotateY(-Math.PI * 0.5); // Align sweep backward along +Z
+    geo.computeVertexNormals();
+    return geo;
   }
 
   _createSurfboardGeometry() {
-    const zVals = [-1.18, -1.00, -0.72, -0.30, 0.15, 0.58, 0.90, 1.08, 1.18];
-    const wVals = [0.04, 0.18, 0.28, 0.32, 0.32, 0.28, 0.21, 0.13, 0.07];
-    const rocker = [0.10, 0.048, 0.012, 0.0, 0.0, 0.005, 0.018, 0.040, 0.058];
-    const thick = [0.025, 0.055, 0.080, 0.095, 0.095, 0.082, 0.065, 0.045, 0.028];
-    const ringPts = 12;
+    // Smooth 20-station x 24-ring lofted 9'0" big-wave gun with pulled-in pintail & clean deck/hull UVs
+    const stations = [
+      { z: -1.42, hw: 0.025, rk: 0.145, th: 0.020 },
+      { z: -1.30, hw: 0.095, rk: 0.098, th: 0.042 },
+      { z: -1.14, hw: 0.165, rk: 0.062, th: 0.058 },
+      { z: -0.94, hw: 0.222, rk: 0.032, th: 0.074 },
+      { z: -0.70, hw: 0.258, rk: 0.012, th: 0.088 },
+      { z: -0.44, hw: 0.276, rk: 0.002, th: 0.096 },
+      { z: -0.18, hw: 0.280, rk: 0.000, th: 0.098 }, // Wide point slightly forward for early drop-in glide
+      { z:  0.10, hw: 0.274, rk: 0.001, th: 0.094 },
+      { z:  0.38, hw: 0.258, rk: 0.006, th: 0.088 },
+      { z:  0.64, hw: 0.228, rk: 0.014, th: 0.078 },
+      { z:  0.88, hw: 0.182, rk: 0.024, th: 0.064 },
+      { z:  1.08, hw: 0.122, rk: 0.036, th: 0.048 },
+      { z:  1.24, hw: 0.064, rk: 0.048, th: 0.034 },
+      { z:  1.34, hw: 0.020, rk: 0.056, th: 0.020 },
+    ];
+    const ringPts = 24;
+    const zMin = stations[0].z;
+    const zMax = stations[stations.length - 1].z;
 
     const verts = [];
+    const uvs = [];
     const indices = [];
 
-    for (let i = 0; i < zVals.length; i++) {
-      const z = zVals[i];
-      const hw = wVals[i];
-      const rk = rocker[i];
-      const ht = thick[i] * 0.5;
+    for (let i = 0; i < stations.length; i++) {
+      const st = stations[i];
+      const u = (st.z - zMin) / (zMax - zMin);
+      const ht = st.th * 0.5;
       for (let j = 0; j < ringPts; j++) {
         const ang = (j / ringPts) * Math.PI * 2;
-        const x = Math.cos(ang) * hw;
-        let y = Math.sin(ang) * ht + rk;
-        if (y > rk) y = lerp(y, rk + ht * 0.85, 0.35);
-        verts.push(x, y, z);
+        const ca = Math.cos(ang);
+        const sa = Math.sin(ang);
+        const x = ca * st.hw;
+        // Slightly flatter high-performance deck with tucked rounded bottom rails
+        let y = sa * ht + st.rk;
+        if (sa > 0) y = lerp(y, st.rk + ht * 0.88, 0.38);
+        else y = lerp(y, st.rk - ht * 0.82, 0.22);
+
+        verts.push(x, y, st.z);
+        // Planar top/bottom UV so the deck stringer, racing bands & logo align crisply with zero seam!
+        const v = (x / Math.max(st.hw, 0.04)) * 0.46 + 0.5;
+        uvs.push(clamp(u, 0, 1), clamp(v, 0, 1));
       }
     }
 
-    for (let i = 0; i < zVals.length - 1; i++) {
+    for (let i = 0; i < stations.length - 1; i++) {
       for (let j = 0; j < ringPts; j++) {
         const jn = (j + 1) % ringPts;
         const a = i * ringPts + j;
@@ -525,15 +694,17 @@ export class SupBoard {
     }
 
     const noseIdx = verts.length / 3;
-    verts.push(0, rocker[0], zVals[0] - 0.03);
+    verts.push(0, stations[0].rk + 0.008, zMin - 0.025);
+    uvs.push(0.0, 0.5);
     for (let j = 0; j < ringPts; j++) {
       const jn = (j + 1) % ringPts;
       indices.push(noseIdx, j, jn);
     }
 
     const tailIdx = verts.length / 3;
-    const last = zVals.length - 1;
-    verts.push(0, rocker[last], zVals[last] + 0.02);
+    const last = stations.length - 1;
+    verts.push(0, stations[last].rk + 0.004, zMax + 0.020);
+    uvs.push(1.0, 0.5);
     for (let j = 0; j < ringPts; j++) {
       const jn = (j + 1) % ringPts;
       indices.push(tailIdx, last * ringPts + jn, last * ringPts + j);
@@ -541,23 +712,21 @@ export class SupBoard {
 
     const geom = new THREE.BufferGeometry();
     geom.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+    geom.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
     geom.setIndex(indices);
     geom.computeVertexNormals();
     return geom;
   }
 
   _buildWakeSpray() {
-    this._wakeCount = 34;
-    const geo = new THREE.IcosahedronGeometry(0.10, 0);
-    const mat = createInkMaterial({
-      washColor: 0xe6f8f5,
-      lightColor: 0xffffff,
-      inkColor: 0x0d545e,
-      washOpacity: 0.72,
-      tone: 0.96,
-      dotScale: 2.2,
-      outline: 0.62,
-      hatch: 0.0,
+    // Soft translucent sea-mist rooster tail matching the realistic Pacific ocean shader
+    this._wakeCount = 42;
+    const geo = new THREE.IcosahedronGeometry(0.085, 0);
+    const mat = new THREE.MeshBasicMaterial({
+      color: 0xf4f2ea,
+      transparent: true,
+      opacity: 0.58,
+      depthWrite: false,
     });
     this._wakeMesh = new THREE.InstancedMesh(geo, mat, this._wakeCount);
     this._wakeMesh.frustumCulled = false;
@@ -577,7 +746,7 @@ export class SupBoard {
       const w = this._wakeData[i];
       w.life += delta * (2.2 + stall * 0.9);
       if (w.life >= 1.0 && active) {
-        w.pos.set((Math.random() - 0.5) * (0.50 + stall * 0.35), 0.02, 0.95 + Math.random() * 0.25);
+        w.pos.set((Math.random() - 0.5) * (0.44 + stall * 0.30), 0.02, 1.15 + Math.random() * 0.25);
         w.vel.set(
           (Math.random() - 0.5) * (1.6 + stall * 1.4),
           0.75 + Math.random() * 1.25 + stall * 1.35,
